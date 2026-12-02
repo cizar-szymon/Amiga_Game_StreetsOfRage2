@@ -1,0 +1,105 @@
+STREETS OF RAGE 2 for the Amiga (with a Warp card)
+==================================================
+
+Streets of Rage 2 (Sega / Ancient, 1992) from the Mega Drive on the Amiga. This
+port runs the original Mega Drive game code directly on the 68060 of the Warp
+card: the game's processor is not emulated, the Mega Drive hardware (video,
+sound, pads) is replaced by Amiga code. You need your own dump of the
+cartridge (see Install.txt).
+
+Made for the Amiga 500 / 1200 / 3000 / 4000 with a Warp card (Warp 560, 1240,
+1260, 1260 Extreme, 7060) and a 68060. Tested on an A1200 with a Warp 1260
+and an A4000 with a Warp 7060: 60 frames per second, also in the heaviest
+two-player fights. This is a test version (beta).
+
+
+REQUIREMENTS
+------------
+- Amiga with a 68060 (Warp card), Fast RAM, AmigaOS 3.2
+- RTG (Picasso96) - the Warp graphics card, best with a 60 Hz screen (HDMI)
+- mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib)
+- your own dump of the "Streets of Rage 2 (USA)" cartridge, 2 MB
+- sound: recordings of the game sounds in the sounds drawer (see
+  Install.txt); without them the game is silent
+- for bug reports: a working TCP/IP stack (e.g. Roadshow)
+
+
+STARTING
+--------
+Double-click "SoR2". A settings window opens:
+
+- Sound: Paula (fastest) or AHI.
+- Controls: separately for player 1 and player 2. Each player has a device:
+  keyboard, joystick or CD32 pad (player 2 also "None"). Next to each action
+  (directions, punch, jump, special attack, Start, pause) the window shows
+  the key or button, "Change" changes it, a lamp lights up while you press
+  it. Only one player can have the keyboard.
+- Play saves the settings and starts the game; the settings window closes.
+
+The game runs like a US Mega Drive (NTSC, 60 frames per second), in step
+with the screen refresh.
+
+
+TWO PLAYERS
+-----------
+- Two joysticks: player 1 in the joystick port, player 2 in the mouse port.
+- Keyboard + joystick: the joystick player uses the joystick port.
+- A CD32 pad works like a joystick, in the same port.
+The settings window shows each player's port.
+
+Player 2 joins during a fight with Start (keyboard: Return, joystick: key 2,
+CD32 pad: Play). The DUEL mode is in the game menu.
+
+
+KEYBOARD (default)
+------------------
+  arrows    move
+  Z         punch
+  X         jump
+  A         special attack
+  Return    Start (in a fight: game pause)
+  Space     outside a fight like Start
+  P         pause
+  Esc       in a fight: question, a second Esc goes back to the start (logo)
+            outside a fight: question, a second Esc quits the game
+  F10, Help bug report (below)
+
+
+JOYSTICK
+--------
+  button 1            punch
+  button 2            jump
+  buttons 1 and 2     special attack (press both together)
+  outside a fight 1   Start (menus, character select)
+  key 1 / 2           Start of player 1 / player 2 in a fight (can be changed)
+  P                   pause
+
+CD32 pad: red = punch, blue = jump, green = special attack, Play = Start,
+yellow = pause (can be changed in the settings window).
+
+
+BUG REPORTS (F10)
+-----------------
+F10 or Help stops the game and saves a user/bugNNN drawer in the game
+drawer: bugNNN.txt (version, your Amiga, settings, game state),
+bugNNN-screen.bmp (picture) and bugNNN.bin (console state). Then the
+WarpReport window opens on the Workbench: your e-mail (remembered for next
+time) and a description of up to 1000 characters. "Send" sends the report
+with these files to the game server (TCP/IP needed), "Exit" closes the window
+without sending. The game continues after the window closes. Always give the
+version number (in the settings window title or "Version SoR2" in the Shell).
+
+
+ADVANCED OPTIONS
+----------------
+The game program (SoR2Native) takes options in the Shell, e.g.:
+  LOG=file       activity log (diagnostics)
+  SNDPRELOAD     all music recordings in memory at once (about 150 MB);
+                 by default a tune is loaded when it is first used
+
+
+RIGHTS
+------
+Streets of Rage 2 (C) 1992 Sega, Ancient; music by Yuzo Koshiro, Motohiro
+Kawashima. This port contains no game code or data - only a program that
+runs your cartridge dump. Port code: GNU GPL 2 (doc/COPYING).

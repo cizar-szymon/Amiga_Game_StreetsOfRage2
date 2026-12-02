@@ -1,0 +1,21 @@
+Streets of Rage 2 fuer Amiga - Versionsgeschichte
+=================================================
+
+Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
+oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
+Einstellungsfensters oder "Version SoR2" in der Shell).
+
+0.01 (2.12.2026) - erste Testversion
+- Das Mega-Drive-Spiel laeuft nativ auf dem 68060 (Warp-Karte): Intro, Titel,
+  Menue, Charakterwahl, alle Level, DUEL-Modus.
+- 60 Bilder pro Sekunde im Takt der Bildwiederholung (NTSC, wie die
+  US-Konsole), auch in den schwersten Kaempfen zu zweit.
+- Zwei Spieler gleichzeitig: zwei Joysticks (Joystick- und Mausport) oder
+  Tastatur + Joystick; CD32-Pad. Spieler 2 steigt mit Start ein.
+- Joystick: Knopf 1 Schlag, 2 Sprung, beide zusammen Spezialangriff.
+- Einstellungsfenster mit den Aktionen des Spiels fuer beide Spieler und
+  Live-Anzeige der Tasten.
+- Ton aus Aufnahmen der Spielgeraeusche ueber Paula oder AHI; Musik wird
+  beim ersten Gebrauch eines Stuecks geladen.
+- Esc mit Rueckfrage; F10 / Help: Fehlerbericht im WarpReport-Fenster auf der
+  Workbench.

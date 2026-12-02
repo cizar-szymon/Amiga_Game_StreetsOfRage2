@@ -1,0 +1,19 @@
+Streets of Rage 2 dla Amigi - historia wydan
+============================================
+
+Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
+i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
+"Version SoR2" w Shellu).
+
+0.01 (2.12.2026) - pierwsza wersja testowa
+- Gra z Mega Drive dziala natywnie na 68060 (karta Warp): intro, tytul,
+  menu, wybor postaci, wszystkie etapy, tryb DUEL.
+- 60 klatek na sekunde w rytmie odswiezania ekranu (NTSC, jak konsola USA),
+  takze w najciezszych walkach dwoch graczy.
+- Dwoch graczy naraz: dwa joysticki (port joysticka i port myszy) albo
+  klawiatura + joystick; pad CD32. Gracz 2 dolacza przyciskiem Start.
+- Joystick: przycisk 1 cios, 2 skok, oba naraz cios specjalny.
+- Okno ustawien z dzialaniami gry dla obu graczy i podgladem przyciskow.
+- Dzwiek z nagran dzwiekow gry przez Paule albo AHI; muzyka wczytywana
+  przy pierwszym uzyciu utworu.
+- Esc z pytaniem; F10 / Help: zgloszenie bledu w oknie WarpReport na Workbenchu.

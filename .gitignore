@@ -1,0 +1,18 @@
+# Private: ROM gracza, analiza, nagrania, pełne paczki – nigdy w gicie ani w releases/.
+private/
+# ROM: tylko private/rom/
+/*.md
+!/CLAUDE.md
+!/README.md
+*.bin
+*.gen
+*.smd
+
+# Buildy i artefakty
+build/
+port/pc/build/
+port/amiga/build/
+*.o
+*.exe
+*.dll
+__pycache__/

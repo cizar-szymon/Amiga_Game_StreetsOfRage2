@@ -1,0 +1,30 @@
+# Pliki mastera, które NIE idą na publiczny GitHub (tools/push_public.sh), jak w Contrze
+# (decyzja użytkownika 30.11.2026): bez bajtów i listingów kodu gry, bez narzędzi analizy
+# ROM-u i zgrywania dźwięków, bez plików MAME.
+
+# narzędzia analizy ROM-u
+tools/analysis/
+tools/ghidra_scripts/
+tools/rom_scan.py
+tools/rom_header.py
+tools/scan_absw.py
+tools/scan_full.py
+tools/compare_ram.py
+tools/mame_lua/
+
+# narzędzia zgrywania i przeróbki dźwięków gry
+tools/snd_convert_ct.py
+tools/snd_convert_rc.py
+tools/snd_convert_rx.py
+tools/gems_parse.py
+tools/krec_solo.sh
+tools/snd_convert_sor2.py
+tools/sor2_pick_se.py
+tools/sor2_rec.sh
+tools/sor2_rec_all.sh
+tools/sor2_rec_music.sh
+tools/snd_loop_stops.sh
+
+# MAME (wzorzec)
+snap/
+cfg/

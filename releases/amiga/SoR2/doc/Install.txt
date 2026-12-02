@@ -1,0 +1,24 @@
+Streets of Rage 2 - instalacja / installation
+=============================================
+
+PL
+1. Rozpakuj szuflade SoR2 (np. do Work:Games).
+2. Zainstaluj mmu.library (MMULib z Aminetu: util/libs/MMULib), jesli jej
+   nie masz w LIBS:.
+3. Skopiuj zrzut swojego kartridza "Streets of Rage 2 (USA)"
+   (2 MB, SHA-1 8b656eec9692d88bbbb84787142aa732b44ce0be) do szuflady rom
+   jako sor2.md.
+4. Dzwiek: nagrania dzwiekow gry (index.txt i pliki *.snd) w szufladzie
+   sounds. Bez nich gra dziala bez dzwieku.
+5. Kliknij dwa razy ikone SoR2.
+
+EN
+1. Unpack the SoR2 drawer (e.g. to Work:Games).
+2. Install mmu.library (MMULib from Aminet: util/libs/MMULib) if it is not
+   in LIBS: yet.
+3. Copy your dump of the "Streets of Rage 2 (USA)" cartridge
+   (2 MB, SHA-1 8b656eec9692d88bbbb84787142aa732b44ce0be) to the rom drawer
+   as sor2.md.
+4. Sound: recordings of the game sounds (index.txt and *.snd files) in the
+   sounds drawer. Without them the game is silent.
+5. Double-click the SoR2 icon.

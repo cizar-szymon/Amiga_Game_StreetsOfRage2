@@ -1,0 +1,105 @@
+STREETS OF RAGE 2 dla Amigi (z karta Warp)
+==========================================
+
+Streets of Rage 2 (Sega / Ancient, 1992) z Mega Drive na Amige. Ten port
+wykonuje oryginalny kod gry z Mega Drive bezposrednio na procesorze 68060
+karty Warp: procesor gry nie jest emulowany, sprzet Mega Drive (obraz, dzwiek,
+pady) zastapil kod Amigi. Potrzebny jest wlasny zrzut kartridza (patrz
+Install.txt).
+
+Port przeznaczony dla Amigi 500 / 1200 / 3000 / 4000 z karta Warp (Warp 560,
+1240, 1260, 1260 Extreme, 7060) i procesorem 68060. Sprawdzony na A1200
+z Warp 1260 i na A4000 z Warp 7060: 60 klatek na sekunde, takze w najciezszych
+walkach dwoch graczy. To wersja testowa (beta).
+
+
+WYMAGANIA
+---------
+- Amiga z 68060 (karta Warp), Fast RAM, AmigaOS 3.2
+- RTG (Picasso96) - karta graficzna Warpa, najlepiej ekran 60 Hz (HDMI)
+- mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib)
+- wlasny zrzut kartridza "Streets of Rage 2 (USA)", 2 MB
+- dzwiek: nagrania dzwiekow gry w szufladzie sounds (patrz Install.txt);
+  bez nich gra jest cicha
+- do zgloszen bledow: dzialajacy stos TCP/IP (np. Roadshow)
+
+
+URUCHOMIENIE
+------------
+Kliknij dwa razy "SoR2". Otwiera sie okno ustawien:
+
+- Dzwiek: Paula (najszybsza) albo AHI.
+- Sterowanie: osobno dla gracza 1 i gracza 2. Kazdy gracz ma urzadzenie:
+  klawiatura, joystick albo pad CD32 (gracz 2 takze "Brak"). Przy kazdym
+  dzialaniu (kierunki, cios, skok, cios specjalny, Start, pauza) okno
+  pokazuje klawisz albo przycisk, "Zmien" go zmienia, lampka swieci, gdy
+  naciskasz. Klawiature moze miec tylko jeden gracz.
+- Graj zapisuje ustawienia i uruchamia gre, okno ustawien sie zamyka.
+
+Gra dziala jak amerykanska konsola Mega Drive (NTSC, 60 klatek na sekunde),
+w rytmie odswiezania ekranu.
+
+
+DWOCH GRACZY
+------------
+- Dwa joysticki: gracz 1 w porcie joysticka, gracz 2 w porcie myszy.
+- Klawiatura + joystick: gracz z joystickiem uzywa portu joysticka.
+- Pad CD32 dziala jak joystick, w tym samym porcie.
+Okno ustawien pokazuje przy kazdym graczu jego port.
+
+Gracz 2 dolacza w trakcie walki przyciskiem Start (klawiatura: Return,
+joystick: klawisz 2, pad CD32: Play). Tryb DUEL jest w menu gry.
+
+
+KLAWIATURA (domyslnie)
+----------------------
+  strzalki  ruch
+  Z         cios
+  X         skok
+  A         cios specjalny
+  Return    Start (w walce: pauza gry)
+  Spacja    poza walka jak Start
+  P         pauza
+  Esc       w walce: pytanie, drugie Esc wraca do poczatku (logo)
+            poza walka: pytanie, drugie Esc konczy gre
+  F10, Help zgloszenie bledu (nizej)
+
+
+JOYSTICK
+--------
+  przycisk 1          cios
+  przycisk 2          skok
+  przyciski 1 i 2     cios specjalny (wcisnij oba naraz)
+  poza walka 1        Start (menu, wybor postaci)
+  klawisz 1 / 2       Start gracza 1 / gracza 2 w walce (do zmiany)
+  P                   pauza
+
+Pad CD32: czerwony = cios, niebieski = skok, zielony = cios specjalny,
+Play = Start, zolty = pauza (do zmiany w oknie ustawien).
+
+
+ZGLASZANIE BLEDOW (F10)
+-----------------------
+F10 albo Help zatrzymuje gre i zapisuje szuflade user/bugNNN w szufladzie
+gry: bugNNN.txt (wersja, Twoja Amiga, ustawienia, stan gry),
+bugNNN-screen.bmp (obraz) i bugNNN.bin (stan konsoli). Potem na Workbenchu
+otwiera sie okno programu WarpReport: Twoj e-mail (zapamietany na nastepny
+raz) i opis do 1000 znakow. "Send" wysyla zgloszenie z tymi plikami na serwer
+gier (potrzebne TCP/IP), "Exit" zamyka okno bez wysylania. Po zamknieciu okna
+gra wraca. Podaj zawsze numer wersji (w tytule okna ustawien albo
+"Version SoR2" w Shellu).
+
+
+OPCJE DLA ZAAWANSOWANYCH
+------------------------
+Program gry (SoR2Native) przyjmuje opcje w Shellu, m.in.:
+  LOG=plik       dziennik dzialania (diagnostyka)
+  SNDPRELOAD     wszystkie nagrania muzyki od razu w pamieci (ok. 150 MB);
+                 domyslnie utwor wczytywany przy pierwszym uzyciu
+
+
+PRAWA
+-----
+Streets of Rage 2 (C) 1992 Sega, Ancient; muzyka Yuzo Koshiro, Motohiro
+Kawashima. Ten port nie zawiera kodu ani danych gry - tylko program, ktory
+uruchamia Twoj zrzut kartridza. Kod portu: GNU GPL 2 (doc/COPYING).
