@@ -5,6 +5,11 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version SoR2" in der Shell).
 
+0.05 (3.12.2026)
+- Das Bild steht in der Mitte mit schwarzen Balken oben und unten, wenn die
+  Grafikkarte einen 320x240-Bildschirm liefert.
+- Das Spiel startet mit den Einstellungen einer Konsole nach dem Einschalten.
+
 0.04 (3.12.2026)
 - Das Spiel startet auf NORMAL mit 3 Leben, wie die Konsole nach dem
   Einschalten. Schwierigkeit und Leben stellt man in OPTIONS ein.

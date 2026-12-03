@@ -375,6 +375,9 @@ static int bc_update_lines(uint32_t nt, const int16_t *hsb, const int16_t *vsb, 
     }
     if (md_render_bhcache && (!s_bh || wc != s_bh_wc || hc != s_bh_hc)) {
         s_bh = plane_alloc(&s_bh_raw, (size_t)wc * 8 * hc * 8, 2);
+        /* nowy bufor wyzerowany, wszystkie komórki „puste” (wspólna poprawka portów MD, BattleTech d6f3f63:
+           komórki niskie są czyszczone w s_bh tylko, gdy nie są puste – po przydziale zostawały śmieci) */
+        if (s_bh) { memset(s_bh, 0, (size_t)wc * 8 * hc * 8); memset(s_bh_empty, 1, sizeof s_bh_empty); }
         s_bh_wc = wc; s_bh_hc = hc;
         s_bc_nt = 0xFFFFFFFFUL;                   /* pełne przerysowanie wypełni też s_bh */
     }
@@ -638,6 +641,7 @@ void md_render_pk_forget(const uint8_t *out)
 static void lines_slow(uint8_t *out, const md_line_state_t *ls, int vis)
 {
     md_stat_lines_slow++;
+    md_render_pk_forget(out);                       /* bufor nadpisany: zachowane plany nieważne (BattleTech 31af1d6) */
     md_render_frame_ref(NULL, out, ls, vis);
     for (int i = 0; i < W * vis; i++) out[i] = LUT(out[i] & 63);
     if (vis < H) memset(out + vis * W, LUT(ls[0].regs[7] & 0x3F), (size_t)(H - vis) * W);

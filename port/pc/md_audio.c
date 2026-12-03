@@ -126,7 +126,11 @@ static uint32_t ym_acc = 0;    /* cykle Z80 × 1000 do następnej próbki YM */
 /* --- WAV -------------------------------------------------------------- */
 static FILE    *wav = NULL;
 static uint32_t wav_frames = 0;
-#define WAV_RATE 52781
+/* Częstotliwość próbek YM = zegar YM / 144: PAL 7 600 489 / 144 = 52 781 Hz, NTSC 7 670 453 / 144 =
+   53 267 Hz. Emulacja liczy próbki z cykli Z80 (67,2 na próbkę – ten sam stosunek w obu systemach),
+   więc przy US_NTSC próbek jest 53 267 na sekundę gry; nagłówek mówi to samo (wspólna poprawka portów MD,
+   3.12.2026 – wcześniej zawsze 52 781). */
+#define WAV_RATE (md.ntsc ? 53267u : 52781u)
 
 static void wav_header(FILE *f, uint32_t frames)
 {

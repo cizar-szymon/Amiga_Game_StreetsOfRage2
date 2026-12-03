@@ -23,7 +23,11 @@
 #endif
 #include <string.h>
 #include <stdio.h>
-uint8_t md_io_ctrl_exp = 0;                     /* $A1000D – rejestr sterowania portu rozszerzeń */
+/* Rejestry sterowania portów $A10009 / $A1000B / $A1000D (ostatnio zapisana wartość, po włączeniu 0),
+   bajty parzyste $A10008 / A / C = 0. Wspólna poprawka portów MD (BattleTech d5c9c5d): kod startowy
+   rozróżnia zimny start od resetu (SoR2: `btst #6,$A1000D` pod $400 – ustawienia domyślne). Wcześniej
+   $A10009/B zwracały stan TH pada, reszta była nieobsłużona ($FF). */
+uint8_t md_io_ctrl[3] = { 0, 0, 0 };
 
 md_state_t md;
 static uint8_t md_ram_storage[0x10000];
@@ -84,7 +88,7 @@ void us_insn_hook(unsigned int pc)
 void md_init(const uint8_t *rom, size_t rom_size)
 {
     memset(&md, 0, sizeof(md));
-    md_io_ctrl_exp = 0;
+    md_io_ctrl[0] = md_io_ctrl[1] = md_io_ctrl[2] = 0;
     md.ram = md_ram_storage;
     md.z80_mem = md.z80_ram;
     md.rom = rom;
@@ -449,13 +453,9 @@ uint32_t md_read8(uint32_t a)
     if (a == 0xA10001) return md.ntsc ? 0xA0 : 0xE0;
     if (a == 0xA10003) return pad_read(&md.pad1);
     if (a == 0xA10005) return pad_read(&md.pad2);
-    if (a == 0xA10009) return md.pad1.th ? 0x40 : 0x00;
-    if (a == 0xA1000B) return md.pad2.th ? 0x40 : 0x00;
-    /* Port rozszerzeń: rejestr sterowania $A1000D (po włączeniu 0) i bajty parzyste $A10008/A/C (0).
-       SoR2 (3.12.2026): `btst #6,$A1000D` pod $400 rozróżnia zimny start od resetu – przy 0 ustawia
-       ustawienia domyślne (poziom Normal $FD04 = 4, życia $FD06 = 2 …). Wcześniej odczyt nieobsłużony
-       ($FF, bit 6 = 1) – gra brała to za reset i zostawiała zera: poziom Very Easy, 1 życie. */
-    if (a == 0xA1000D) return md_io_ctrl_exp;
+    if (a == 0xA10009) return md_io_ctrl[0];
+    if (a == 0xA1000B) return md_io_ctrl[1];
+    if (a == 0xA1000D) return md_io_ctrl[2];
     if (a == 0xA10008 || a == 0xA1000A || a == 0xA1000C) return 0x00;
     /* Z80 BUSREQ ($A11100) – bit 0 = 0 znaczy "granted" */
     if (a == 0xA11100) return 0x00;
@@ -522,8 +522,9 @@ void md_write8(uint32_t a, uint32_t v)
     if (a >= 0xA04000 && a <= 0xA04003) { if (md_ym_write_hook) md_ym_write_hook(a & 3, v); return; }
     if (a == 0xA10003)                  { pad_write(&md.pad1, v); return; }
     if (a == 0xA10005)                  { pad_write(&md.pad2, v); return; }
-    if (a == 0xA10009 || a == 0xA1000B) return;      /* pad ctrl dir – ignoruj */
-    if (a == 0xA1000D) { md_io_ctrl_exp = v; return; }
+    if (a == 0xA10009) { md_io_ctrl[0] = (uint8_t)v; return; }   /* kierunek linii portu – tylko odczyt zwrotny */
+    if (a == 0xA1000B) { md_io_ctrl[1] = (uint8_t)v; return; }
+    if (a == 0xA1000D) { md_io_ctrl[2] = (uint8_t)v; return; }
     /* Bajt parzysty = górny bajt słowa: $100 = BUSREQ / wyjście z resetu. */
     if (a == 0xA11100) { md.z80_busreq = v ? 1 : 0; if (md_z80_ctrl_hook) md_z80_ctrl_hook(md.z80_busreq, md.z80_reset); return; }
     if (a == 0xA11200) { md.z80_reset  = v ? 0 : 1; if (md_z80_ctrl_hook) md_z80_ctrl_hook(md.z80_busreq, md.z80_reset); return; }

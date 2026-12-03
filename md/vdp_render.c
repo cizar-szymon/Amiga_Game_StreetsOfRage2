@@ -981,6 +981,11 @@ static uint8_t *plane_alloc(uint8_t **raw, size_t n, int slot)
     free(*raw);
     *raw = (uint8_t *)malloc(n + 4096);
     if (!*raw) return NULL;
+#if !(defined(__amigaos__) || defined(AMIGA) || defined(__AMIGA__))
+    /* PC: świeża pamięć Windows jest wyzerowana, na Amidze nie – śmieci, żeby testy PC widziały odczyt
+       nieczyszczonego bufora (BattleTech d6f3f63). US_PLANE_ZERO = stara droga (zera). */
+    if (!getenv("US_PLANE_ZERO")) memset(*raw, 0x5A, n + 4096);
+#endif
     return (uint8_t *)((((uintptr_t)*raw + 2047) & ~(uintptr_t)2047) + (uintptr_t)slot * 512);
 }
 static uint8_t  *s_bc;

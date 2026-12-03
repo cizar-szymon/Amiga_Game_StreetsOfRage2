@@ -709,9 +709,14 @@ static void gems_send(const uint8_t *b, int n)
     md.z80_mem[0x36] = w;
 }
 
+/* Cykle 68k wykonane w sor2_call (sterownik dźwięku SoR2 w nagrywarce) – run68k przesuwa przy nich
+   także Z80 / YM, więc następna klatka nagrywarki ma o tyle mniej (3.12.2026: bez tego klatka nagrania
+   trwała ok. 971 zamiast 888 próbek NTSC – muzyka w nagraniach ok. 9 % za wolna). */
+static int g_call_cyc_debt = 0;
 static void gems_run_frame(void)
 {
-    int left = g_cycles_per_frame;
+    int left = g_cycles_per_frame - g_call_cyc_debt;
+    g_call_cyc_debt = 0;
     while (left > 0) { int c = left < 70 ? left : 70; md_audio_run(c); left -= c; }
     md_audio_vblank();
 }
@@ -771,7 +776,7 @@ static uint32_t sor2_call(uint32_t target, uint32_t d0)
     m68k_set_reg(M68K_REG_PC, target);
     md_break_pc = ret; md_break_hit = 0;
     int budget = 4000000;
-    while (budget > 0 && !md_break_hit) { int d = run68k(200); if (d <= 0) break; budget -= d; }
+    while (budget > 0 && !md_break_hit) { int d = run68k(200); if (d <= 0) break; budget -= d; g_call_cyc_debt += d; }
     md_break_pc = 0;
     uint32_t rc = m68k_get_reg(NULL, M68K_REG_D0);
     if (budget <= 0) printf("[mrec] LIMIT CYKLI w $%X (PC=$%X)\n", target, m68k_get_reg(NULL, M68K_REG_PC));

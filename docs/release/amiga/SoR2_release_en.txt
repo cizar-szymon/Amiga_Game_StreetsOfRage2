@@ -5,6 +5,11 @@ Report bugs with F10 (or Help) in the game: it saves the game state and a
 picture and opens the report window. Give the release number (settings
 window title or "Version SoR2" in the Shell).
 
+0.05 (3.12.2026)
+- The picture is centred with black bars above and below when the graphics
+  card gives a 320x240 screen.
+- The game starts with the settings of a console after power-on.
+
 0.04 (3.12.2026)
 - The game starts on NORMAL with 3 lives, like the console after power-on.
   Level and lives are changed in OPTIONS.

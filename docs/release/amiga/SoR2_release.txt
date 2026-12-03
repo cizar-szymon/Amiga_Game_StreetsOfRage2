@@ -5,6 +5,11 @@ Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
 i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
 "Version SoR2" w Shellu).
 
+0.05 (3.12.2026)
+- Obraz na srodku ekranu z czarnymi pasami u gory i u dolu, gdy karta
+  graficzna daje ekran 320x240.
+- Gra startuje z ustawieniami jak konsola po wlaczeniu.
+
 0.04 (3.12.2026)
 - Gra startuje na poziomie NORMAL z 3 zyciami, jak konsola po wlaczeniu.
   Poziom i liczbe zyc zmienia sie w OPTIONS.

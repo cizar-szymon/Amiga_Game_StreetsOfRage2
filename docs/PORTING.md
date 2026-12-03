@@ -443,6 +443,50 @@ Zgłoszenie: „na najwyższym poziomie przeciwnicy nie atakują albo rzadko”.
   programów, bity E; gra z Shella (vsync 59,9 Hz, `[mem]` 203 557 KB), Esc Esc, 0 procesów, Fast po sprzątaniu
   210 177 064 B (jak przed testami).
 
+## Wspólne poprawki portów MD (3.12.2026, MegaDrive_PORTING.md rozdz. 8, bez wydania)
+
+| # | Poprawka | Dotyczy SoR2? | Stan |
+|---|---|---|---|
+| 1 | `bus_fast.c` `is_md_io`: tylko adresy z górnym bajtem $00/$FF (BattleTech 9a8a0cb) | tak – ten sam kod (odczyt z Fast RAM o dolnych 24 bitach $A0xxxx–$C0xxxx brany za port) | poprawione |
+| 2 | ekran RTG o wysokości trybu (DTAG_DIMS), obraz na środku, pasy piórem 255 w MOVE16 i WriteChunkyPixels (BattleTech c8d245e) | tak – Amiga 1 ma tryb „csgfx:320x240 8bit”, ekran był na 224 linie | poprawione; H32 (tylko klatka startu) idzie przez `md_h32_center` w tej samej klatce 320 |
+| 3 | `$A10009/B/D` = ostatni zapis (po włączeniu 0), `$A10008/A/C` = 0 (BattleTech d5c9c5d) | tak – zastępuje częściową poprawkę `$A1000D` (4134328) | poprawione; PC: `$FD04..` przy klatce 1700 = `0004 0002 …` (Normal, 3 życia, jak MAME), 0 nieobsłużonych odczytów |
+| 4 | `lines_slow` unieważnia zachowane plany (`md_render_pk_forget`) | tak – SoR2 ma `pkeep` (faza 4) | poprawione |
+| 5 | nagłówek WAV 53 267 Hz przy NTSC | tak – nagrania z `US_NTSC`, nagłówek 52 781 | nagłówek poprawiony; **błąd większy**: nagrywarka (`sor2_call`) przesuwała Z80/YM o cykle sterownika ponad pełną klatkę – 971 zamiast 888 próbek na klatkę, muzyka i efekty FM w nagraniach ok. 9 % za wolne (wysokość −0,9 %). Poprawione (`g_call_cyc_debt`): test 20 s – 888,5 próbki na klatkę, nagłówek 53 267. Nagrania **nie przegrane** – decyzja koordynatora / użytkownika (ok. 1,5–2 h na PC, 8 procesów; surowe ~1,7 GB, wynik ~154 MB) |
+
+Dodatkowo (BattleTech d6f3f63): `s_bh` zerowany przy przydziale, na PC bufory planów po przydziale wypełnione
+śmieciami `$5A` (`US_PLANE_ZERO` = zera) – testy PC widzą odczyt nieczyszczonego bufora.
+
+Sprawdzenie PC (`US_CHECK_LINES`, bufory planów ze śmieciami): **0 różnych pikseli** – 1 gracz 54 000 klatek
+(etapy 1–3 ze statkiem), Duel etap 3 9000, etapy 5, 6, 7, 8 (`sor2_script_round.py` + bot) po 16 000 klatek.
+Pomiar poziomu po zmianie: Normal domyślnie, 116 trafień (MAME 117).
+Amiga 1 (A1200 + Warp 1260, katalog testowy, WARP HUB użytkownika otwarty i nietknięty): start, tytuł, intro;
+tryb „csgfx:320x240 8bit” – pasy czarne nad i pod obrazem (zrzut); 0 nieobsłużonych odczytów; wyjście czyste;
+pamięć Fast / Chip przed i po: 210 177 064 / 2 013 240 B – bez zmian. Uwaga: pierwsze Esc nie zamknęło gry
+(wysłane z `--window "Streets of Rage 2"`), zamknięta `stop` (Ctrl-C) – do sprawdzenia przy następnym teście.
+
+## Wydanie 0.05 (3.12.2026, „wydaj wszystkie pięć”)
+
+- Zmiany: wspólne poprawki portów MD (sekcja wyżej) – ekran RTG o wysokości trybu z pasami, rejestry portów
+  `$A10008–D`, `is_md_io`, zachowane plany po drodze wzorcowej. Nagrania dźwięku bez zmian (przegranie później).
+- Historia wydań PL/EN/DE. Publiczny `releases/amiga/SoR2-0.05.zip` 183 KB, 21 plików (rom/, sounds/ tylko ReadMe);
+  pełny `private/SoR2-0.05-full.zip` 121 MB; 0.04 w `private/old/`. `check_release.py`: „21 files, all the same in git”.
+- Test paczki (Amiga 1, przed decyzją „bez testów”): UnZip na dysk 21 plików, `Version` 0.05 obu programów, bity E;
+  gra z Shella z `AUTOQUIT=1500` (bez klawiszy): tryb „csgfx:320x240 8bit”, vsync 59,9 Hz, 0 nieobsłużonych odczytów,
+  wyjście czyste, 0 procesów; Avail FLUSH przed / po: Chip 2 017 112 / 2 017 112, Fast 217 234 440 / 217 234 440 B.
+
+## Otwarte sprawy
+
+- **Przegranie nagrań dźwięku (decyzja użytkownika 3.12.2026: trzeba, ale nie teraz).**
+  - Przyczyna: nagrywarka PC (`sor2_record`, `US_MREC`) przy wywołaniach sterownika (`sor2_call`) przesuwała
+    Z80 / YM o cykle 68k sterownika ponad pełną klatkę (971 zamiast 888 próbek NTSC na klatkę); nagłówek WAV
+    52 781 Hz zamiast 53 267 Hz.
+  - Skutek w obecnych nagraniach: muzyka i efekty FM ok. **9 % za wolne**, wysokość ok. **0,9 % za nisko**; głosy
+    (PCM z Z80) tylko 0,9 %.
+  - Nagrywarka poprawiona w commicie `2787595` (`g_call_cyc_debt`, `WAV_RATE` według `md.ntsc`).
+  - Koszt: ok. **1,5–2 h** na PC (`tools/sor2_rec_all.sh`, 8 procesów), surowe nagrania ok. **1,7 GB**
+    (`private/sounds/raw`, stare obok), po `snd_convert_sor2.py` ok. **154 MB** (`private/sounds/amiga`), nowa pełna
+    paczka przy następnym wydaniu.
+
 ## Decyzje
 
 - D1 (2.12.2026, użytkownik): nazwa wydania **`SoR2`** (szuflada, ZIP, programy `SoR2` / `SoR2Native`,
