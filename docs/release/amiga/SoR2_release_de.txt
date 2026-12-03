@@ -5,6 +5,13 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version SoR2" in der Shell).
 
+0.02 (3.12.2026)
+- Das schaukelnde Piratenschiff im Vergnuegungspark (Level 3) und
+  DUEL-Kaempfe in Level 3 werden ueber den schnellen Weg des Renderers
+  gezeichnet (etwa 18 ms und 9 ms pro Bild auf einem A1200 mit Warp 1260).
+  Auf dem schaukelnden Schiff werden einige Bilder ausgelassen; das Spiel
+  laeuft in vollem Tempo.
+
 0.01 (2.12.2026) - erste Testversion
 - Das Mega-Drive-Spiel laeuft nativ auf dem 68060 (Warp-Karte): Intro, Titel,
   Menue, Charakterwahl, alle Level, DUEL-Modus.

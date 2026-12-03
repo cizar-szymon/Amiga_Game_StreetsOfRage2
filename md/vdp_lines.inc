@@ -241,7 +241,7 @@ static uint32_t cells_update(uint32_t nt, int wc, int hc, const int16_t *hs, con
         return redraw;
     }
     int cpl = (stamp == s_stamp_a) ? 1 : 0;
-    int cu_same = md_render_cuskip && s_cu_clean && s_cu_ok[cpl] && nt == s_cu_nt[cpl]
+    int cu_same = md_render_cuskip && vis <= H && s_cu_clean && s_cu_ok[cpl] && nt == s_cu_nt[cpl]
                && wc == s_cu_wc[cpl] && hc == s_cu_hc[cpl] && vis == s_cu_vis[cpl]
                && (skip != NULL) == s_cu_hasskip[cpl] && hc <= 128
                && memcmp(hs, s_cu_hs[cpl], (size_t)vis * 2) == 0 && memcmp(vs, s_cu_vs[cpl], (size_t)vis * 2) == 0
@@ -320,10 +320,13 @@ static uint32_t cells_update(uint32_t nt, int wc, int hc, const int16_t *hs, con
         }
         *any_high = high;
         /* zapamiętaj wejście i wynik (wiersze wysokie dodane w tym wywołaniu) do pominięcia */
-        s_cu_ok[pl] = 1; s_cu_nt[pl] = nt; s_cu_wc[pl] = wc; s_cu_hc[pl] = hc; s_cu_vis[pl] = vis;
+        s_cu_ok[pl] = vis <= H;                   /* wirtualne linie kolumn (vis > H): bez pominięcia */
+        s_cu_nt[pl] = nt; s_cu_wc[pl] = wc; s_cu_hc[pl] = hc; s_cu_vis[pl] = vis;
         s_cu_hasskip[pl] = skip != NULL; s_cu_high[pl] = high;
-        memcpy(s_cu_hs[pl], hs, (size_t)vis * 2); memcpy(s_cu_vs[pl], vs, (size_t)vis * 2);
-        if (skip) memcpy(s_cu_skip[pl], skip, (size_t)vis);
+        if (vis <= H) {
+            memcpy(s_cu_hs[pl], hs, (size_t)vis * 2); memcpy(s_cu_vs[pl], vs, (size_t)vis * 2);
+            if (skip) memcpy(s_cu_skip[pl], skip, (size_t)vis);
+        }
         for (int r = 0; r < hc; r++) s_cu_rows[pl][r] = (uint8_t)(rowhigh[r] && !rh_in[r]);
         md_stat_cu_run++;
         return redraw;
@@ -640,12 +643,152 @@ static void lines_slow(uint8_t *out, const md_line_state_t *ls, int vis)
     if (vis < H) memset(out + vis * W, LUT(ls[0].regs[7] & 0x3F), (size_t)(H - vis) * W);
 }
 
+/* Diagnostyka (PC US_VDPSTATS, 2.12.2026): dlaczego klatka poszłaby drogą wzorcową
+   (lines_slow) – maska bitów, 0 = droga szybka. Te same warunki co frame_lines_impl:
+   1 rejestry struktury różne w klatce, 2 H32, 4 przewijanie pionowe co 2 kolumny różne w planie B (R11 bit 2),
+   8 cień/podświetlenie (R12 bit 3), 16 obraz wyłączony (R1 bit 6), 32 okno w kolumnach. */
+int md_lines_slow_reason(const md_line_state_t *ls, int vis)
+{
+    if (vis > H) vis = H;
+    const uint8_t *r = ls[0].regs;
+    int m = 0;
+    if (!lines_struct_same(ls, vis)) m |= 1;
+    if (!(r[12] & 0x81)) m |= 2;
+    if (r[11] & 4) {                              /* kolumny: wzorzec tylko przy różnych kolumnach B (3.12.2026) */
+        extern int md_render_vcol;
+        int vb = 0;
+        for (int y = 0; y < vis; y++) vb |= ls[y].pad[0] & 2;
+        if (vb || !md_render_vcol) m |= 4;
+    }
+    if (r[12] & 8) m |= 8;
+    if (!(r[1] & 0x40)) m |= 16;
+    uint8_t keep_regs[24];
+    memcpy(keep_regs, md.vdp.regs, 24);
+    memcpy(md.vdp.regs, r, 24);
+    if (win_has_cols()) m |= 32;
+    memcpy(md.vdp.regs, keep_regs, 24);
+    return m;
+}
+
+/* Przewijanie pionowe co 2 kolumny (R11 bit 2), 3.12.2026. Z Contry 0.05: znaczniki
+   „kolumny różne” z md_line_capture (pad[0]); gdy w żadnej linii kolumny planu się nie różnią,
+   zwykła droga (przewinięcie kolumny 0 = VSRAM 0..3). SoR2 (statek w etapie 3): różne są kolumny
+   planu A (B nigdy) – plan A rysowany odcinkami komórek, każdy z wierszem swojej kolumny
+   (line_ba_fused_cols, line_a_cached_cols); pamięć podręczna A dostaje „wirtualne linie” (linia ×
+   różne wiersze kolumn) jak plan B w Contrze. Kolumny planu B: droga wzorcowa (w SoR2 nie ma).
+   Kolumna piksela x: ((x − (hs & 15) + 16) >> 4) − 1, ograniczona do 0..19 (jak vdp_ref.c);
+   granice kolumn leżą na granicach komórek planu, więc odcinek 8 px ma jedną kolumnę. */
+int      md_render_vcol = 1;                      /* 0 = takie klatki drogą wzorcową (NOVCOL) */
+uint32_t md_stat_vcol_frames, md_stat_vcol_uniform;
+static inline int vcol_vs(const md_line_state_t *s, int c, int off)
+{
+    return ((s->vsram[c * 4 + off] << 8) | s->vsram[c * 4 + off + 1]) & 0x3FF;
+}
+static int vcol_varies(const md_line_state_t *ls, int vis, int bit)
+{
+    for (int y = 0; y < vis; y++) if (ls[y].pad[0] & bit) return 1;
+    return 0;
+}
+static inline int vcol_of(int x, int f)
+{
+    int c = ((x - f + 16) >> 4) - 1;
+    return c < 0 ? 0 : c > 19 ? 19 : c;
+}
+/* line_ba_fused z planem A w kolumnach: va[c] = przewinięcie pionowe kolumny c. */
+static void line_ba_fused_cols(uint8_t *d, int y, int hsa, const int16_t *va, int hsb, int vsb)
+{
+    int wca = s_ac_wc, pwa = wca * 8, mxa = pwa - 1, mya = s_ac_hc * 8 - 1;
+    int pwb = s_bc_wc * 8, mxb = pwb - 1, myb = s_bc_hc * 8 - 1;
+    const uint8_t *srcb = s_bc + ((y + vsb) & myb) * pwb;
+    int sxa = (-hsa) & mxa, sxb0 = (-hsb) & mxb, f = hsa & 15;
+    int x = 0, c = 0, nb = f + 16;                  /* kolumna c do x < nb */
+    const uint8_t *ra[20]; int kr[20];
+    for (int i = 0; i < 20; i++) { int sya = (y + va[i]) & mya; ra[i] = s_ac + sya * pwa; kr[i] = (sya >> 3) * wca; }
+    md_stat_fused_lines++;
+    while (x < W) {
+        int tx = sxa & 7, n = 8 - tx;
+        if (n > W - x) n = W - x;
+        while (x >= nb && c < 19) { c++; nb += 16; }
+        const uint8_t *srca = ra[c];
+        int k = kr[c] + (sxa >> 3);
+        int pb = (sxb0 + x) & mxb;
+        const uint8_t *sb = srcb + pb;
+        int bwrap = pb + n > pwb;
+        int a_low = !s_ac_empty[k] && !(s_ac_ent[k] >> 15);
+        if (n == 8 && !bwrap) {
+            if (a_low && s_ac_full[k]) {
+                const uint8_t *sa = srca + sxa;
+                put32(d + x, get32(sa)); put32(d + x + 4, get32(sa + 4));
+            } else if (!a_low) {
+                put32(d + x, get32(sb)); put32(d + x + 4, get32(sb + 4));
+            } else {
+                const uint8_t *sa = srca + sxa;
+                uint32_t v0 = get32(sa), v1 = get32(sa + 4), b0 = get32(sb), b1 = get32(sb + 4);
+                if (v0) { uint32_t m = v0 | (v0 >> 1) | (v0 >> 2) | (v0 >> 3) | (v0 >> 4) | (v0 >> 5) | (v0 >> 6);
+                          m = (m & 0x01010101UL) * 0xFFU; b0 = (b0 & ~m) | v0; }
+                if (v1) { uint32_t m = v1 | (v1 >> 1) | (v1 >> 2) | (v1 >> 3) | (v1 >> 4) | (v1 >> 5) | (v1 >> 6);
+                          m = (m & 0x01010101UL) * 0xFFU; b1 = (b1 & ~m) | v1; }
+                put32(d + x, b0); put32(d + x + 4, b1);
+            }
+        } else {
+            for (int i = 0; i < n; i++) {
+                uint8_t v = a_low ? srca[sxa + i] : 0;
+                d[x + i] = v ? v : srcb[(pb + i) & mxb];
+            }
+        }
+        x += n; sxa = (sxa + n) & mxa;
+    }
+}
+/* line_a_cached z planem A w kolumnach. */
+static void line_a_cached_cols(uint8_t *d, int y, int hs, const int16_t *va, int prio)
+{
+    int wc = s_ac_wc, hc = s_ac_hc, pw = wc * 8, mx = pw - 1, my = hc * 8 - 1;
+    int sx = (-hs) & mx, x = 0, c = 0, nb = (hs & 15) + 16;
+    const uint8_t *ra[20]; int kr[20];
+    for (int i = 0; i < 20; i++) { int sy = (y + va[i]) & my; ra[i] = s_ac + sy * pw; kr[i] = (sy >> 3) * wc; }
+    while (x < W) {
+        int tx = sx & 7, n = 8 - tx;
+        if (n > W - x) n = W - x;
+        while (x >= nb && c < 19) { c++; nb += 16; }
+        int k = kr[c] + (sx >> 3);
+        if (!s_ac_empty[k] && (int)(s_ac_ent[k] >> 15) == prio) {
+            const uint8_t *s = ra[c] + sx;
+            if (n == 8) {
+                if (s_ac_full[k]) { put32(d + x, get32(s)); put32(d + x + 4, get32(s + 4)); }
+                else ac_merge8(d + x, s);
+            } else {
+                for (int i = 0; i < n; i++) if (s[i]) d[x + i] = s[i];
+            }
+        }
+        x += n; sx = (sx + n) & mx;
+    }
+}
+/* Plan A bez pamięci podręcznej (zapas): line_plane odcinkami kolumn. */
+static void line_plane_cols(uint8_t *d, const uint8_t *vram, uint32_t nt, int wc, int hc,
+                            int hs, const int16_t *va, int y, int prio)
+{
+    int f = hs & 15, x = 0;
+    while (x < W) {
+        int c = vcol_of(x, f), nx = f + 16 * (c + 1);
+        if (c == 19 || nx > W) nx = W;
+        if (nx <= x) nx = W;
+        line_plane(d, vram, nt, wc, hc, hs, va[c], y, prio, x, nx);
+        x = nx;
+    }
+}
+
 static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
 {
     if (vis > H) vis = H;
     const uint8_t *r = ls[0].regs;
-    if (!lines_struct_same(ls, vis) || !(r[12] & 0x81) || (r[11] & 4) || (r[12] & 8) || !(r[1] & 0x40)) {
+    if (!lines_struct_same(ls, vis) || !(r[12] & 0x81) || (r[12] & 8) || !(r[1] & 0x40)) {
         lines_slow(out, ls, vis); return;
+    }
+    int vcola = 0;                                  /* plan A: przewijanie pionowe różne w kolumnach */
+    if (r[11] & 4) {
+        if (!md_render_vcol || vcol_varies(ls, vis, 2)) { lines_slow(out, ls, vis); return; }   /* kolumny B: wzorzec */
+        vcola = vcol_varies(ls, vis, 1);
+        if (!vcola) md_stat_vcol_uniform++;
     }
     /* rejestry struktury z linii 0 do md.vdp na czas rysowania (win_*, plane_size, sprite'y) */
     uint8_t keep_regs[24];
@@ -668,6 +811,11 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
         hsb[y] = (int16_t)(((s->hs[2] << 8) | s->hs[3]) & 0x3FF);
         vsa[y] = (int16_t)(((s->vsram[0] << 8) | s->vsram[1]) & 0x3FF);
         vsb[y] = (int16_t)(((s->vsram[2] << 8) | s->vsram[3]) & 0x3FF);
+    }
+    static int16_t vca[H][20];                      /* przewinięcie kolumn planu A (vcola) */
+    if (vcola) {
+        for (int y = 0; y < vis; y++) for (int c = 0; c < 20; c++) vca[y][c] = (int16_t)vcol_vs(&ls[y], c, 0);
+        md_stat_vcol_frames++;
     }
     int wpos = (r[18] & 0x1F) * 8;
     int b_high = 1;
@@ -692,7 +840,24 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
     md_dbg_winl = 0; for (int y = 0; y < vis; y++) md_dbg_winl += inwin[y];
     int wcached = md_render_wcache && md_dbg_winl;
     if (wcached) wc_update(inwin, vis);
-    int a_cached = md_render_acache && ac_update_lines(nt_a, hsa, vsa, vis, inwin, hn_a);
+    int a_cached;
+    if (vcola) {
+        /* wirtualne linie: i + vv[i] = y + przewinięcie kolumny (różne wiersze komórek w linii) */
+        static int16_t vh[H * 20], vv[H * 20];
+        static uint8_t vw[H * 20];
+        int nv = 0, mya = hc * 8 - 1;
+        for (int y = 0; y < vis; y++) {
+            int prev = -1;
+            for (int c = 0; c < 20; c++) {
+                int v = vca[y][c], rr = ((y + v) & mya) >> 3;
+                if (rr == prev) continue;
+                prev = rr;
+                vh[nv] = hsa[y]; vv[nv] = (int16_t)(v + y - nv); vw[nv] = inwin[y]; nv++;
+            }
+        }
+        a_cached = md_render_acache && ac_update_lines(nt_a, vh, vv, nv, vw, hn_a);
+    } else
+        a_cached = md_render_acache && ac_update_lines(nt_a, hsa, vsa, vis, inwin, hn_a);
     for (int cy = 0; cy < hc && (!cached || !a_cached || md_render_hnscan); cy++) {
         uint32_t oa = nt_a + (uint32_t)cy * wc * 2, ob = nt_b + (uint32_t)cy * wc * 2;
         for (int cx = 0; cx < wc; cx++) {
@@ -705,7 +870,12 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
     memset(md_tile_dirty, 0, sizeof md_tile_dirty);  /* zmiany do tej chwili już uwzględnione */
     PROBE(7);
     int fused = cached && a_cached && md_render_fused;
-    int allf = fused && bh && md_render_hibit;      /* plany wysokie też w przebiegu 1 (bit 7) */
+    int allf = fused && bh && md_render_hibit && !vcola;   /* plany wysokie też w przebiegu 1 (bit 7) */
+    static uint8_t ahl[H];                          /* vcola: linia ma komórkę wysoką A w którejś kolumnie */
+    if (vcola) for (int y = 0; y < vis; y++) {
+        ahl[y] = 0;
+        for (int c = 0; c < 20 && !ahl[y]; c++) ahl[y] = hn_a[((y + vca[y][c]) & my) >> 3];
+    }
     int band = md_render_band > 0 ? md_render_band : vis;
     /* zachowane plany: tryb 0 wprost, 1 wypełnij s_pk i kopiuj, 2 pełna kopia, 3 przywróć pola */
     int pkm = 0, pki = -1;
@@ -725,7 +895,8 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
         s_pk_run = same ? s_pk_run + 1 : 0;
         if (md_render_pkeep && fused && md_render_band == 0 && !s_pk)
             s_pk = (uint8_t *)((((uintptr_t)(s_pk_raw = (uint8_t *)malloc(W * H + 16))) + 15) & ~(uintptr_t)15);
-        if (md_render_pkeep && fused && md_render_band == 0 && s_pk_raw) {
+        if (vcola) { s_pk_valid = 0; s_pk_prev_ok = 0; }   /* kolumny A: bez zachowanych planów */
+        else if (md_render_pkeep && fused && md_render_band == 0 && s_pk_raw) {
             pki = pk_ob_index(out);
             /* wypełnienie dopiero przy drugiej klatce bez zmian: przy przewijaniu co drugą klatkę
                wypełnianie (render + kopia) byłoby droższe od rysowania wprost */
@@ -761,7 +932,10 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
             pkmask[y] = 0;
         }
         else if (allf && !inwin[y]) line_all_fused(d, y, hsa[y], vsa[y], hsb[y], vsb[y], b_high && hn_b[((y + vsb[y]) & my) >> 3]);
-        else if (fused && !inwin[y]) line_ba_fused(d, y, hsa[y], vsa[y], hsb[y], vsb[y]);
+        else if (fused && !inwin[y]) {
+            if (vcola) line_ba_fused_cols(d, y, hsa[y], vca[y], hsb[y], vsb[y]);
+            else       line_ba_fused(d, y, hsa[y], vsa[y], hsb[y], vsb[y]);
+        }
         else if (cached) {
             const uint8_t *src = s_bc + ((y + vsb[y]) & my) * pw;
             int sx0 = (-hsb[y]) & mx, first = pw - sx0;
@@ -778,6 +952,8 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
         uint8_t *d = out + y * W;
         if (inwin[y])      { if (wcached) line_window_cached(d, y, 0); else line_window(d, vram, y, 0); }
         else if (fused)    continue;                 /* A niski już w line_ba_fused */
+        else if (vcola)    { if (a_cached) line_a_cached_cols(d, y, hsa[y], vca[y], 0);
+                             else line_plane_cols(d, vram, nt_a, wc, hc, hsa[y], vca[y], y, 0); }
         else if (a_cached) line_a_cached(d, y, hsa[y], vsa[y], 0);
         else               line_plane(d, vram, nt_a, wc, hc, hsa[y], vsa[y], y, 0, 0, W);
     }
@@ -798,6 +974,13 @@ static void frame_lines_impl(uint8_t *out, const md_line_state_t *ls, int vis)
             else    line_plane(d, vram, nt_b, wc, hc, hsb[y], vsb[y], y, 1, 0, W);
         }
         if (inwin[y]) { if (wcached) line_window_cached(d, y, 1); else line_window(d, vram, y, 1); }
+        else if (vcola) {
+            if (ahl[y]) {
+                md_dbg_hl_a++;
+                if (a_cached) line_a_cached_cols(d, y, hsa[y], vca[y], 1);
+                else          line_plane_cols(d, vram, nt_a, wc, hc, hsa[y], vca[y], y, 1);
+            }
+        }
         else if (hn_a[((y + vsa[y]) & my) >> 3]) {
             md_dbg_hl_a++;
             if (a_cached) line_a_cached(d, y, hsa[y], vsa[y], 1);

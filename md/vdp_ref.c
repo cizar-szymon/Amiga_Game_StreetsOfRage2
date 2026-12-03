@@ -37,6 +37,17 @@ void md_line_capture(md_line_state_t *ls, int line)
     memcpy(ls->regs, md.vdp.regs, 24);
     if ((md.vdp.regs[11] & 4) || md_line_cram_all) memcpy(ls->vsram, md.vdp.vsram, 0x50);
     else memcpy(ls->vsram, md.vdp.vsram, 4);         /* bez przewijania kolumn: tylko A i B */
+    /* pad[0]: bit 0 = kolumny A różne, bit 1 = kolumny B różne (R11 bit 2; z Contry 0.05 –
+       szybki renderer nie przegląda VSRAM 224 linii) */
+    ls->pad[0] = 0;
+    if (md.vdp.regs[11] & 4) {
+        const uint8_t *v = md.vdp.vsram;
+        uint16_t a0 = (uint16_t)(((v[0] << 8) | v[1]) & 0x3FF), b0 = (uint16_t)(((v[2] << 8) | v[3]) & 0x3FF);
+        for (int c = 1; c < 20; c++) {
+            if ((((v[c * 4] << 8) | v[c * 4 + 1]) & 0x3FF) != a0) ls->pad[0] |= 1;
+            if ((((v[c * 4 + 2] << 8) | v[c * 4 + 3]) & 0x3FF) != b0) ls->pad[0] |= 2;
+        }
+    }
     if (line == 0 || md_line_cram_all) memcpy(ls->cram, md.vdp.cram, 0x80);
     uint32_t base = ((uint32_t)(md.vdp.regs[13] & 0x3F)) << 10;
     uint32_t a;

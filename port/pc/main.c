@@ -163,6 +163,7 @@ static const char *g_ref_dir = NULL;       /* US_REFSHOTS=katalog: zrzuty wzorco
    25 CRAM, 26 przewinięcie A, 27 przewinięcie B; liczba klatek i pierwsza klatka. */
 static uint32_t g_fx_frames[28], g_fx_first[28];
 static uint32_t g_hint_frames = 0, g_hint_total = 0;
+static uint32_t g_slow_frames = 0, g_all_frames = 0, g_slow_why[6]; static uint8_t g_slow_r[24];
 static uint32_t g_vscol_frames = 0, g_hsmode[4], g_sh_frames = 0, g_h32_frames = 0;
 static uint32_t g_hint_vec_seen[16]; static int g_hint_vec_n = 0;
 
@@ -200,7 +201,7 @@ extern uint32_t md_ref_masked_lines;
 static void checklines(uint64_t f, int vis)
 {
     static uint8_t a[320 * 240], b[320 * 240];
-    { extern int md_render_pkeep; static int once = 0; if (!once) { once = 1; if (getenv("US_NOPKEEP")) md_render_pkeep = 0; if (getenv("US_HIBIT")) { extern int md_render_hibit; md_render_hibit = 1; } if (getenv("US_NOCUSKIP")) { extern int md_render_cuskip; md_render_cuskip = 0; } } }
+    { extern int md_render_pkeep; static int once = 0; if (!once) { once = 1; if (getenv("US_NOPKEEP")) md_render_pkeep = 0; if (getenv("US_HIBIT")) { extern int md_render_hibit; md_render_hibit = 1; } if (getenv("US_NOVCOL")) md_render_vcol = 0; if (getenv("US_NOCUSKIP")) { extern int md_render_cuskip; md_render_cuskip = 0; } } }
     for (int pass = 0; pass < 2; pass++) {
         md_render_nosprites = pass == 0;
         md_render_frame_lines(a, g_ls, vis);
@@ -329,6 +330,30 @@ static void frame_end_hook(uint64_t f, int vis)
     if (l0->regs[11] & 4) g_vscol_frames++;
     g_hsmode[l0->regs[11] & 3]++;
     if (l0->regs[12] & 8) g_sh_frames++;
+    {   /* drogą wzorcową (lines_slow) poszłaby ta klatka na Amidze? powód i odcinki klatek */
+        int m = md_lines_slow_reason(g_ls, vis);
+        static int prev_m = 0; static uint64_t seg0 = 0;
+        if (m) { g_slow_frames++; for (int b = 0; b < 6; b++) if (m >> b & 1) g_slow_why[b]++; }
+        if (m != prev_m) {
+            if (prev_m) printf("[slowpath] klatki %llu-%llu (%llu): powód %02X R1=%02X R11=%02X R12=%02X R17=%02X R18=%02X\n",
+                (unsigned long long)seg0, (unsigned long long)f - 1, (unsigned long long)(f - seg0), prev_m,
+                g_slow_r[1], g_slow_r[11], g_slow_r[12], g_slow_r[17], g_slow_r[18]);
+            prev_m = m; seg0 = f;
+        }
+        if (m) memcpy(g_slow_r, l0->regs, 24);
+        g_all_frames++;
+        if (m & 4) {   /* kolumny: który plan ma różne przewinięcie pionowe w kolumnach (VSRAM: A, B na przemian) */
+            static uint32_t va, vb, vab; int a = 0, b = 0;
+            for (int y = 0; y < vis && !(a && b); y++)
+                for (int c = 1; c < 20; c++) {
+                    const uint8_t *v = g_ls[y].vsram;
+                    if (((v[c * 4] << 8 | v[c * 4 + 1]) & 0x3FF) != ((v[0] << 8 | v[1]) & 0x3FF)) a = 1;
+                    if (((v[c * 4 + 2] << 8 | v[c * 4 + 3]) & 0x3FF) != ((v[2] << 8 | v[3]) & 0x3FF)) b = 1;
+                }
+            va += a && !b; vb += b && !a; vab += a && b;
+            if (f % 200 == 0) printf("[vcol] f=%llu kolumny różne: tylko A %u, tylko B %u, A i B %u\n", (unsigned long long)f, va, vb, vab);
+        }
+    }
     if (!(l0->regs[12] & 0x81)) g_h32_frames++;
 
     if (g_shot_every > 0 && (f % (uint64_t)g_shot_every) == 0) {
@@ -446,6 +471,9 @@ static void fx_report(void)
         { extern uint32_t md_stat_cu_skip, md_stat_cu_run; if (g_cl_frames) printf("[cu] aktualizacja planu pominięta %u, wykonana %u\n", md_stat_cu_skip, md_stat_cu_run); } }
     if (g_cl_frames) printf("[checklines] linii z maskowaniem sprite'ów (X = 0): %u\n", md_ref_masked_lines);
     if (g_cl_frames) printf("[checklines] klatek %u, bez sprite'ow: różnych pikseli %llu / %llu w %u klatkach (pierwsza %d); ze sprite'ami: %llu; szybkie/wzorcowe klatki %u/%u\n", g_cl_frames, (unsigned long long)g_cl_diff_planes, (unsigned long long)g_cl_px, g_cl_bad, (int)g_cl_first, (unsigned long long)g_cl_diff_spr, md_stat_lines_fast, md_stat_lines_slow);
+    printf("[vcol] szybką drogą: klatek z różnymi kolumnami A %u, kolumny równe %u\n", md_stat_vcol_frames, md_stat_vcol_uniform);
+    printf("[slowpath] klatek %u, drogą wzorcową %u (struktura %u, H32 %u, VS co 2 kol. %u, cień %u, obraz wył. %u, okno w kol. %u)\n",
+           g_all_frames, g_slow_frames, g_slow_why[0], g_slow_why[1], g_slow_why[2], g_slow_why[3], g_slow_why[4], g_slow_why[5]);
     printf("[fx] efekty w trakcie klatki (klatek, pierwsza):");
     for (int k = 0; k < 28; k++) if (g_fx_frames[k] && !(k >= 19 && k <= 23) && k != 15)
         printf(" %s=%u@%u", nm[k], g_fx_frames[k], g_fx_first[k]);
@@ -1062,8 +1090,91 @@ int main(int argc, char **argv)
                 pad[events[i].btn] = events[i].down;
             }
         }
+        /* US_SOR2_BOT=klatka[,2] (diagnostyka, 2.12.2026): od tej klatki pad 1 (i pad 2 z ",2")
+           steruje prosty bot – idzie do najbliższego przeciwnika (obiekty jak w US_SOR2_GOD,
+           +$00 stan ≠ 0, +$02 x, +$06 y) i bije; bez przeciwników idzie w prawo. */
+        if (getenv("US_SOR2_BOT")) {
+            uint64_t b0 = strtoull(getenv("US_SOR2_BOT"), NULL, 0);
+            int npl = strstr(getenv("US_SOR2_BOT"), ",2") ? 2 : 1;
+            for (int pl = 0; pl < npl && f >= b0; pl++) {
+                uint32_t po = 0xFFEF00 + 0x100 * pl;
+                uint8_t *pp = pad + 8 * pl;
+                int px = (int16_t)md_read16(po + 2), py = (int16_t)md_read16(po + 6);
+                int best = 1 << 30, ex = 0, ey = 0, bk = -1;
+                static uint64_t ign[2][16], since[2]; static int tgt[2] = { -1, -1 }; static uint16_t thp[2];
+                for (uint32_t o = 0xFFF100, k = 0; o < 0xFFFC00; o += 0x100, k++) {
+                    uint16_t st = md_read16(o), hp = md_read16(o + 0x80);
+                    if (!st || !hp || hp >= 0x200 || f < ign[pl][k]) continue;
+                    int x = (int16_t)md_read16(o + 2), y = (int16_t)md_read16(o + 6);
+                    int d = abs(x - px) + 2 * abs(y - py);
+                    if (abs(x - px) < 150 && d < best) { best = d; ex = x; ey = y; bk = (int)k; }
+                }
+                /* cel nieosiągalny (przedmiot za krawędzią, na półce): 4 s bez trafienia -> pomiń na 15 s */
+                if (bk != tgt[pl]) { tgt[pl] = bk; since[pl] = f; if (bk >= 0) thp[pl] = md_read16(0xFFF180 + 0x100 * bk); }
+                else if (bk >= 0) {
+                    uint16_t hp = md_read16(0xFFF180 + 0x100 * bk);
+                    if (hp != thp[pl]) { thp[pl] = hp; since[pl] = f; }
+                    else if (f - since[pl] > 240) { ign[pl][bk] = f + 900; tgt[pl] = -1; }
+                }
+                if (getenv("US_SOR2_BOTDBG") && f % 300 == 0) {
+                    printf("[bot] f=%llu P%d x=%d y=%d cel %d,%d:", (unsigned long long)f, pl + 1, px, py, ex, ey);
+                    for (uint32_t o = 0xFFF100; o < 0xFFFC00; o += 0x100)
+                        if (md_read16(o)) printf(" %X:%04X/%d,%d/%X", (unsigned)(o >> 8) & 0xFF, md_read16(o), (int16_t)md_read16(o + 2), (int16_t)md_read16(o + 6), md_read16(o + 0x80));
+                    printf("\n");
+                }
+                memset(pp, 0, 7);                         /* bez Start */
+                int ph = (int)(f % 12);
+                if (best == 1 << 30) {
+                    pp[3] = 1;                            /* w prawo */
+                    int w = (int)((f / 90) % 6);
+                    if (w == 1) pp[0] = 1; else if (w == 4) pp[1] = 1;
+                    if ((f % 240) < 6) pp[6] = 1;         /* skok co 4 s (przeszkody) */
+                    if ((f % 600) < 40 && ph < 4) pp[5] = 1;   /* czasem ciosy (beczki, skrzynie) */
+                } else {
+                    int dx = ex - px, dy = ey - py;
+                    if (dy < -3) pp[0] = 1; else if (dy > 3) pp[1] = 1;
+                    if (dx > 34) pp[3] = 1; else if (dx < -34) pp[2] = 1;
+                    else {
+                        if (ph == 0) { if (dx >= 0) pp[3] = 1; else pp[2] = 1; }   /* zwrot */
+                        if (abs(dy) <= 6 && ph >= 2 && ph < 6) pp[5] = 1;            /* cios B */
+                    }
+                }
+            }
+        }
         md_pad1_set(pad[0], pad[1], pad[2], pad[3], pad[4], pad[5], pad[6], pad[7]);
         md_pad2_set(pad[8], pad[9], pad[10], pad[11], pad[12], pad[13], pad[14], pad[15]);
+        /* US_CTDUMP=przedrostek US_CTDUMP_FROM=klatka (z Contry, 3.12.2026): 40 kolejnych klatek
+           w formacie DUMPEVERY Amigi – stała scena dla `SoR2Native <rom> renderbench`. */
+        if (getenv("US_CTDUMP")) {
+            uint64_t f0 = getenv("US_CTDUMP_FROM") ? strtoull(getenv("US_CTDUMP_FROM"), NULL, 0) : 0;
+            if (f >= f0 && f < f0 + 40) {
+                char q[300]; snprintf(q, sizeof q, "%s_%02u.bin", getenv("US_CTDUMP"), (unsigned)(f - f0));
+                FILE *g = fopen(q, "wb");
+                if (g) {
+                    static const uint8_t zf[320 * 224];
+                    uint32_t t = (uint32_t)f;
+                    fwrite(md.vdp.regs, 1, 24, g); fwrite(md.vdp.vsram, 1, 0x50, g);
+                    fwrite(md.vdp.cram, 1, 0x80, g); fwrite(md.vdp.vram, 1, 0x10000, g);
+                    fwrite(zf, 1, sizeof zf, g); fwrite(md.ram, 1, 0x10000, g); fwrite(&t, 1, 4, g);
+                    fclose(g);
+                }
+            }
+        }
+        /* US_SOR2_GOD=1 (diagnostyka, 2.12.2026): obiekty po $100 od $FFEF00 (gracz 1, gracz 2,
+           przeciwnicy od $FFF100), zdrowie słowo +$80 (pełne $68), życia bajt +$83. Gracze
+           nieśmiertelni, przeciwnicy padają od jednego ciosu – skrypt dochodzi do bossów. */
+        if (getenv("US_SOR2_GOD")) {
+            for (uint32_t o = 0xFFEF00; o <= 0xFFF000; o += 0x100) {
+                md_write16(o + 0x80, 0x68);
+                if (md_read8(o + 0x83) < 5) md_write8(o + 0x83, 5);
+            }
+            static uint16_t prev_hp[16];
+            for (uint32_t o = 0xFFF100, k = 0; o < 0xFFFC00; o += 0x100, k++) {
+                uint16_t hp = md_read16(o + 0x80);
+                if (hp > 1 && hp < prev_hp[k] && hp < 0x200) { md_write16(o + 0x80, 1); hp = 1; }   /* trafiony: następny cios kończy */
+                prev_hp[k] = hp;
+            }
+        }
         for (int i = 0; i < n_pokes; i++) {
             if (pokes[i].f != f) continue;
             if (pokes[i].sz == 1) md_write8(pokes[i].a, pokes[i].v);

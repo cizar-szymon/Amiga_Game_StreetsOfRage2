@@ -5,6 +5,12 @@ Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
 i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
 "Version SoR2" w Shellu).
 
+0.02 (3.12.2026)
+- Kolyszacy sie statek piracki w wesolym miasteczku (etap 3) i walka DUEL
+  na etapie 3 rysowane szybka droga renderera (ok. 18 ms i 9 ms na klatke
+  na A1200 z Warp 1260). Na kolyszacym sie statku czesc klatek obrazu jest
+  pomijana, gra idzie w pelnym tempie.
+
 0.01 (2.12.2026) - pierwsza wersja testowa
 - Gra z Mega Drive dziala natywnie na 68060 (karta Warp): intro, tytul,
   menu, wybor postaci, wszystkie etapy, tryb DUEL.

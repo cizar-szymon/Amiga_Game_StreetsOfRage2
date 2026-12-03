@@ -25,7 +25,9 @@ Kod skopiowany z Ranger X (`md/`, `port/pc/`, `port/amiga/`, `tools/`, `game/`; 
 | 3.4 Testy na Amidze 1: start z Shella i z ikony, Ctrl-C / Esc, 3 rundy – pamięć 0 B różnicy; pomiar = Amiga 2 | ✅ |
 | 4.1 Renderer: zachowane plany, plany wysokie z bitem 7, pomijanie aktualizacji planów – Amiga 2: render 8,83 → 4,63 ms | ✅ |
 | 5.1 Wydanie 0.01 lokalnie: `releases/amiga/SoR2-0.01.zip` + szuflada, `private/SoR2-0.01-full.zip`, teksty PL/EN/DE, ikona z logo, README; test paczki na Amidze 1 | ✅ |
-| 5.2 GitHub (`push_public.sh`), WARP HUB (`streetsofrage2`), RP4, przedrostek `SoR2-` na serwerze zgłoszeń | ⏳ na słowo użytkownika |
+| 5.2 GitHub: repo `cizar-szymon/Amiga_Game_StreetsOfRage2` (założone przez użytkownika), `push_public.sh` → `main` 910d30a, 277 plików, pliki wydania na `raw.githubusercontent.com` = ZIP | ✅ 2.12.2026 |
+| 5.3 Serwer zgłoszeń: przedrostek `SoR2-` → `streetsofrage2` (koordynator, na słowo użytkownika); test z Amigi 1 `WarpReport … SEND` z plikami F10 → `REPORTED 46` (zgłoszenie testowe) | ✅ 2.12.2026 |
+| 5.4 WARP HUB: `catalog/games/streetsofrage2.txt` + kafelek (Amiga_WarpHub da72c29, ORDER 79, `LOCAL "Streets of Rage 2"`); RP4: `SoR2-0.01-full.zip` (157 plików), prywatny opis – koordynator, na słowo użytkownika. Kolejne pełne ZIP-y zgłaszać koordynatorowi (on wysyła na RP4) | ✅ 2.12.2026 |
 
 ## ROM
 
@@ -75,8 +77,48 @@ Narzędzia PC dodane w tym porcie: `US_PCHIST=f0-f1` (najczęstsze PC, próbka c
 - `US_CHECK_RENDER=1`: **0 różnych pikseli** – poziom 1 (4000 klatek, 286 M pikseli), **wszystkie etapy 1–8**
   (`tools/sor2_script_round.py r`: OPTIONS → ROUND r, ok. 5100 klatek każdy, 2000 klatek gry), Duel (4400 klatek).
 - Etap 6: R11 = `$03` (przewijanie poziome co linię), etap 7: R11 = `$02` (co 8 linii) – szybki renderer linia po
-  linii z Contry / Ranger X. Pozostałe etapy: całe plany. Nigdzie cienia, przewijania pionowego co 2 kolumny, HV.
-- Nie sprawdzone: zakończenie gry, bossowie dalej niż 2000 klatek od startu etapu.
+  linii z Contry / Ranger X. Pozostałe etapy: całe plany. Nigdzie cienia, HV.
+- **Poprawka 2.12.2026 (pełne przejście gry): przewijanie pionowe co 2 kolumny JEST używane** – R11 = `$07`
+  (VS co 2 kolumny + HS co linię) w etapie 3 (wesołe miasteczko) na **huśtającym się statku pirackim** i w **Duelu na
+  etapie 3** (cała walka). Wcześniejsze przebiegi (2000 klatek od startu etapu) tam nie dochodziły. Szybki renderer
+  (`frame_lines_impl`) wysyła takie klatki drogą wzorcową (`lines_slow` → `md_render_frame_ref`) – obraz dobry, ale
+  wolno (jak Contra 0.04 przy pierwszym bossie). Obsługa kolumn w szybkiej drodze: przenieść z Contry.
+- Narzędzia (PC, diagnostyka): `US_VDPSTATS=1` wypisuje teraz `[slowpath]` – odcinki klatek, które na Amidze poszłyby
+  drogą wzorcową, z powodem (`md_lines_slow_reason()` w `vdp_lines.inc`: 1 struktura w klatce, 2 H32, 4 VS co 2 kol.,
+  8 cień, 16 obraz wył., 32 okno w kolumnach). `US_SOR2_GOD=1` (gracze nieśmiertelni, przeciwnik trafiony ma 1 pkt
+  życia; obiekty po `$100` od `$FFEF00`, zdrowie `+$80`, życia `+$83`, x `+$02`, y `+$06`), `US_SOR2_BOT=klatka[,2]`
+  (bot pada 1 / obu padów: idzie do najbliższego przeciwnika i bije). Skrypt menu: `sor2_script_round.py 1 plik 0`,
+  bot od klatki 3074.
+- Wyniki (`US_NTSC=1`): **1 gracz, cała gra** (etapy 1–8, wszyscy bossowie, napisy końcowe, 200 000 klatek): drogą
+  wzorcową 2198 klatek – 1774 VS co 2 kol. (statek, kl. 51416–53189), 421 obraz wyłączony (przejścia), 25 struktura
+  (pojedyncze klatki przejść), 1 H32 (start). **2 graczy, cała gra**: 2444 klatki VS co 2 kol. (statek, 60595–63038),
+  reszta jak wyżej. **Duel na etapach 1–8** (po 9000 klatek): tylko etap 3 – 4472 klatki VS co 2 kol. (cała walka);
+  etapy 5, 6 R11 `$03`, etap 7 `$02` (szybko). Cienia, H32 w grze, okna w kolumnach – nigdzie.
+- **Kolumny szybką drogą (3.12.2026, po Contrze 0.05).** Który plan: na statku różnią się kolumny **planu A**
+  (B nigdy); w Duelu na etapie 3 R11 = `$07`, ale kolumny są **równe** (statek się nie huśta). Z Contry przeniesione:
+  znaczniki „kolumny różne” w `md_line_capture` (`pad[0]`, bit 0 A, bit 1 B) i zasada „kolumny równe = zwykła droga”.
+  Kolumny planu A (w Contrze ich nie ma) dopisane w tym samym duchu: pamięć podręczna A dostaje wirtualne linie
+  (linia × różne wiersze kolumn, jak plan B w Contrze; `cells_update` bez pominięcia `cuskip` przy liczbie linii > 224),
+  linia składana odcinkami komórek z wierszem swojej kolumny (`line_ba_fused_cols`, `line_a_cached_cols`,
+  `line_plane_cols`; wskaźniki wierszy 20 kolumn liczone raz na linię), bez zachowanych planów (`pkeep`) w takich
+  klatkach. Kolumny planu B dalej drogą wzorcową (SoR2 ich nie używa). `NOVCOL` / PC `US_NOVCOL` = stara droga.
+- Sprawdzenie PC (`US_CHECK_LINES=1`, szybka droga linia po linii kontra `md_render_frame_ref`): **0 różnych pikseli**
+  (bez sprite'ów i ze sprite'ami) – 1 gracz 54 000 klatek (etapy 1–3 ze statkiem: 1105 klatek z różnymi kolumnami A,
+  669 z równymi), 2 graczy 64 000 klatek (433 / 2011), Duel etap 3 9000 klatek (4468 z równymi). Licznik `[vcol]`
+  (PC liczy każdą klatkę dwa razy – przebieg bez i ze sprite'ami).
+- **Amiga 1** (A1200 + Warp 1260, 68060), `SoR2Native <rom> renderbench <zrzuty> 20 N`, zrzuty z PC `US_CTDUMP`
+  (format `DUMPEVERY`, 20 klatek); „przed” = zainstalowane wydanie 0.01:
+
+| Scena | 0.01 (wzorzec) | po zmianie | CHECK |
+|---|---:|---:|---|
+| statek, kolumny A różne (1 gracz, kl. 52 600–52 619) | **147,1 ms** | 19,2 ms; wskaźniki wierszy kolumn raz na linię: **18,3 ms** | 0 px |
+| Duel etap 3, kolumny równe (kl. 4000–4019) | **143,3 ms** | **8,7 ms** | 0 px |
+| dla porównania: etap 3 przed statkiem (kl. 51 000–51 019) | | 8,7 ms | |
+
+  Statek, rozbicie 18,3 ms: B + A nisko 8,2 ms (plan A przesuwa się co klatkę – zachowane plany nie pomagają),
+  plany wysoko 5,0, aktualizacja A 1,7, sprite'y 1,9. Nadal ponad 16,7 ms klatki 60 Hz, więc na statku część klatek
+  obrazu będzie pomijana (logika w pełnym tempie), ale to ok. 8 razy mniej pracy niż w 0.01. Gry na Amidze
+  (przebieg AUTOPAD do statku) nie mierzyłem.
 
 ### Dźwięk – API Mucom-MD
 - Wejścia: `$40000` / `$40004` (co VBlank, FM + PSG; stan sterownika w RAM-ie `$FFA000+`), **`$40008` – komenda
@@ -318,6 +360,21 @@ Przed wysłaniem (na słowo użytkownika):
   może zostać odrzucony);
 - `git push` przez `tools/push_public.sh`, repo `cizar-szymon/Amiga_Game_StreetsOfRage2`;
 - WARP HUB: `catalog/games/streetsofrage2.txt` + obrazek; RP4: pełny ZIP (`make_private.sh`, `push_private.sh`).
+
+## Wydanie 0.02 (3.12.2026, zgoda użytkownika przez koordynatora)
+
+- Zmiana: przewijanie pionowe co 2 kolumny szybką drogą (statek w etapie 3, Duel etap 3) – sekcja „Obraz”.
+- `US_VERSION "0.02"`, historia wydań PL/EN/DE (tylko obecne działanie). `make_release.sh`: publiczny
+  `releases/amiga/SoR2-0.02.zip` 180 KB, 21 plików, bajty ROM-u 0; pełny `private/SoR2-0.02-full.zip` 121 MB;
+  0.01 (publiczny i pełny) w `private/old/`. `check_release.py`: „21 files, all the same in git”.
+- Test paczki, Amiga 1: UnZip 21 plików, `Version` obu programów 0.02, bity E; okno startowe z ikony
+  („Streets of Rage 2 0.02 - settings”, zamknięte `breaktask`); gra z ikony (AutoPlay) z 134 nagraniami, vsync
+  59,9 Hz, Esc Esc; gra z Shella, F10 → `user/bug001` (`.bin`, `-screen.bmp`) i okno WarpReport, Esc, Esc Esc;
+  0 procesów; pamięć Fast przed / po grze z ikony 175 619 224 / 175 632 928.
+- **Uwaga z testu:** nagrania muzyki w `sounds/` mają teraz 153 MB. Skrypt testu kopiował paczkę z nagraniami
+  do `RAM:` – zostawało 7 MB Fast i gra (także 0.01) kończyła się po ok. 1 s z „NIEZNANA instrukcja
+  uprzywilejowana” zamiast komunikatu o braku pamięci. Test przeniesiony na dysk (`REL`, domyślnie
+  `Work:Games/SoR2reltest`). Do poprawy w grze: czytelny komunikat przy braku pamięci.
 
 ## Decyzje
 

@@ -174,6 +174,9 @@ extern uint32_t md_stat_h32;
 void md_h32_center(uint8_t *out, int vis, uint8_t bgpen);
 extern int md_render_nosprites;          /* 1 = bez sprite'ów (porównanie planów) – też w vdp_ref.c */
 extern uint32_t md_stat_lines_fast, md_stat_lines_slow;
+extern int md_render_vcol;               /* kolumny planu A szybką drogą (NOVCOL = 0) */
+extern uint32_t md_stat_vcol_frames, md_stat_vcol_uniform;
+int md_lines_slow_reason(const md_line_state_t *ls, int vis);   /* 0 = szybka droga; bity: vdp_lines.inc */
 extern uint32_t md_hint_unknown, md_hint_calls;
 extern uint16_t md_hint_unknown_op;
 /* Wzorcowy per-pixel 6-pass; do trybu check-render. */

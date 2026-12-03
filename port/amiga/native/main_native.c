@@ -2611,6 +2611,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "NOFUSED") == 0) { extern int md_render_fused; md_render_fused = 0; }
         if (strcmp(argv[i], "NOPKEEP") == 0) { extern int md_render_pkeep; md_render_pkeep = 0; }
         if (strcmp(argv[i], "NOCUSKIP") == 0) { extern int md_render_cuskip; md_render_cuskip = 0; }
+        if (strcmp(argv[i], "NOVCOL") == 0) md_render_vcol = 0;          /* kolumny R11 bit 2 drogą wzorcową */
         if (strcmp(argv[i], "NOBHCACHE") == 0) { extern int md_render_bhcache; md_render_bhcache = 0; }
         if (strcmp(argv[i], "HIBIT") == 0) { extern int md_render_hibit; md_render_hibit = 1; }
         if (strcmp(argv[i], "NOHIBIT") == 0) { extern int md_render_hibit; md_render_hibit = 0; }
