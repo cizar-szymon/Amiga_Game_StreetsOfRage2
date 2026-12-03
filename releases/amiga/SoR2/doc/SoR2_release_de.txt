@@ -5,6 +5,11 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version SoR2" in der Shell).
 
+0.03 (3.12.2026)
+- Das Spiel braucht mindestens 16 MB freies Fast-RAM (mit Musik etwa 40 MB).
+  Bei weniger zeigt es vor dem Start ein Fenster: wie viel Speicher noetig
+  und wie viel frei ist, und beendet sich ohne Aenderungen am System.
+
 0.02 (3.12.2026)
 - Das schaukelnde Piratenschiff im Vergnuegungspark (Level 3) und
   DUEL-Kaempfe in Level 3 werden ueber den schnellen Weg des Renderers

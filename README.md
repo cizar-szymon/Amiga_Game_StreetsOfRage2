@@ -33,7 +33,8 @@ double-click **SoR2**. Read [`SoR2_en.txt`](releases/amiga/SoR2/doc/SoR2_en.txt)
 [`Install.txt`](releases/amiga/SoR2/doc/Install.txt) and the release history
 [`SoR2_release_en.txt`](releases/amiga/SoR2/doc/SoR2_release_en.txt).
 
-**Requirements:** an Amiga with a 68060 (Warp card), Fast RAM, AmigaOS 3.2, RTG (Picasso96),
+**Requirements:** an Amiga with a 68060 (Warp card), at least 16 MB of free Fast RAM (about 40 MB with music),
+AmigaOS 3.2, RTG (Picasso96),
 `mmu.library` (MMULib by Thomas Richter). Bug reports need a TCP/IP stack.
 
 **The ROM is not included.** You need your own dump of the cartridge **Streets of Rage 2 (USA)**,

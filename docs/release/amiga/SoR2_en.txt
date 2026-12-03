@@ -15,7 +15,8 @@ two-player fights. This is a test version (beta).
 
 REQUIREMENTS
 ------------
-- Amiga with a 68060 (Warp card), Fast RAM, AmigaOS 3.2
+- Amiga with a 68060 (Warp card), AmigaOS 3.2; at least 16 MB of free Fast
+  RAM (about 40 MB with music) - with less the game says so in a requester
 - RTG (Picasso96) - the Warp graphics card, best with a 60 Hz screen (HDMI)
 - mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib)
 - your own dump of the "Streets of Rage 2 (USA)" cartridge, 2 MB

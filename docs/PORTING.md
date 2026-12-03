@@ -376,6 +376,37 @@ Przed wysłaniem (na słowo użytkownika):
   uprzywilejowana” zamiast komunikatu o braku pamięci. Test przeniesiony na dysk (`REL`, domyślnie
   `Work:Games/SoR2reltest`). Do poprawy w grze: czytelny komunikat przy braku pamięci.
 
+## Brak pamięci – komunikat przed startem (3.12.2026, zgoda użytkownika)
+
+- Pomiar (Amiga 1, `MemHog` zostawiający N KB wolnej pamięci Fast): gra bez muzyki ok. 8,5 MB (intro z muzyką
+  ok. 15,7 MB); 10 MB i 9 MB – gra działa (utwory muzyki się nie wczytują, cisza); 7 MB – wyjście po 1 s
+  „NIEZNANA instrukcja uprzywilejowana” (gra skacze na `$50006`); **8 MB – restart całej Amigi** (zamknął
+  WARP HUB i grę użytkownika). Przyczyna przy 7–8 MB nie wyjaśniona (żaden przydział gry nie zgłasza błędu).
+  Zasada koordynatora: testów, które mogą wywrócić system, nie robić przy otwartych programach użytkownika
+  bez zgody; `MemHog` tylko za zgodą.
+- `mem_check()` w `main_native.c` (tylko `bootstart`, przed jakimkolwiek przydziałem gry): wolne Fast ≥ 16 MB
+  i największy blok ≥ 4 MB, inaczej okno EasyRequest na Workbenchu (PL / DE / EN według `locale.library`):
+  ile potrzeba (16 MB, blok 4 MB, z muzyką ok. 40 MB), ile jest, „zamknij inne programy albo zwolnij RAM:”;
+  po OK zwykła ścieżka sprzątania (rc 13). Log `[mem]`. `MEMTEST=<KB>`: sprawdzenie liczy tak, jakby wolnych było
+  tyle KB – okno bez zajmowania pamięci systemu. Wymagania w `SoR2.txt`, `SoR2_en.txt`, `README.md`.
+- Test (Amiga 1, za zgodą koordynatora, bez `MemHog`, na Amidze tylko Workbench): `MEMTEST=7000` – okno
+  „Not enough free memory…” (system po angielsku), Esc zamyka okno, 0 procesów gry, pamięć Fast przed / po
+  217 675 608 / 217 683 672 B; zwykły start – `[mem]` 211 071 KB wolnych, gra działa (vsync 59,9 Hz), Esc Esc,
+  0 procesów, Fast 217 675 224 B. Katalog `Work:Games/SoR2memtest` i log usunięte.
+
+## Wydanie 0.03 (3.12.2026, zgoda użytkownika przez koordynatora)
+
+- Zmiana: sprawdzenie pamięci przed startem (16 MB Fast, blok 4 MB) i okno komunikatu – sekcja „Brak pamięci”.
+- `US_VERSION "0.03"`, historia wydań PL/EN/DE. Publiczny `releases/amiga/SoR2-0.03.zip` 181 KB, 21 plików,
+  bajty ROM-u 0; pełny `private/SoR2-0.03-full.zip` 121 MB; 0.02 do `private/old/`. `check_release.py`: „21 files,
+  all the same in git”.
+- Test paczki, Amiga 1 (na Amidze tylko Workbench), rozpakowanie na dysk `Work:Games/SoR2reltest`: 21 plików,
+  `Version` 0.03 obu programów, bity E; okno startowe z ikony („… 0.03 - settings”); gra z ikony (AutoPlay),
+  134 nagrania, vsync 59,9 Hz, Esc Esc; gra z Shella, F10 → `user/bug001` (`.txt`, `-screen.bmp`, `.bin`), WarpReport
+  kod 5 (bez wysyłania), Esc Esc; 0 procesów. Pamięć Fast przed / po: 217 483 032 / 217 482 840 B; Chip
+  2 029 920 → 2 028 456 → 2 026 992 B (ok. 1,4 KB mniej po każdej grze – do sprawdzenia). Kopia 153 MB nagrań
+  na dysk przekracza czas odpowiedzi AmiAgenta (błąd `timed out` w skrypcie), kopia mimo to kończy się.
+
 ## Decyzje
 
 - D1 (2.12.2026, użytkownik): nazwa wydania **`SoR2`** (szuflada, ZIP, programy `SoR2` / `SoR2Native`,

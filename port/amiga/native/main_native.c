@@ -41,6 +41,8 @@
 #include <proto/lowlevel.h>
 #include <proto/keymap.h>
 #include <proto/expansion.h>
+#include <libraries/locale.h>
+#include <proto/locale.h>
 #include <devices/inputevent.h>
 struct Library *KeymapBase = NULL;
 #include <proto/cybergraphics.h>
@@ -2423,6 +2425,69 @@ static void wd_timer_stop(void)
     nlog("[wd] timer zatrzymany, wyjątek odpięty\n");
 }
 
+/* -------------------------------------------- pamięć przed startem */
+
+#define MEM_NEED_KB    (16UL * 1024UL)             /* wolnej pamięci Fast razem */
+#define MEM_BLOCK_KB   (4UL * 1024UL)              /* największy blok (ROM 2 MB + strona, bufory) */
+#define MEM_MUSIC_KB   (40UL * 1024UL)             /* z muzyką (dwa utwory po 3–14 MB) */
+/* 1 = można grać; 0 = za mało pamięci: komunikat (okno na Workbenchu, język z locale.library:
+   polski / deutsch / reszta angielski) i czyste wyjście – przed jakąkolwiek alokacją gry. */
+static int mem_check(int argc, char **argv)
+{
+    ULONG freek = AvailMem(MEMF_FAST) >> 10, bigk = AvailMem(MEMF_FAST | MEMF_LARGEST) >> 10;
+    for (int i = 2; i < argc; i++)
+        if (strncmp(argv[i], "MEMTEST=", 8) == 0) { freek = (ULONG)atol(argv[i] + 8); if (bigk > freek) bigk = freek; }
+    nlog("[mem] wolne Fast %lu KB, największy blok %lu KB (potrzeba %lu / %lu KB)\n",
+         (unsigned long)freek, (unsigned long)bigk, (unsigned long)MEM_NEED_KB, (unsigned long)MEM_BLOCK_KB);
+    if (freek >= MEM_NEED_KB && bigk >= MEM_BLOCK_KB) return 1;
+
+    int lang = 0;                                  /* 0 EN, 1 PL, 2 DE */
+    struct Library *lb = OpenLibrary("locale.library", 38);
+    if (lb) {
+        struct Library *LocaleBase = lb;
+        struct Locale *loc = OpenLocale(NULL);
+        if (loc) {
+            const char *n = (const char *)loc->loc_LanguageName;
+            if (n && (n[0] | 0x20) == 'p' && (n[1] | 0x20) == 'o') lang = 1;
+            else if (n && (n[0] | 0x20) == 'd' && (n[1] | 0x20) == 'e') lang = 2;
+            CloseLocale(loc);
+        }
+        CloseLibrary(lb);
+    }
+    static const char *const fmt[3] = {
+        "Not enough free memory to start the game.\n\n"
+        "Needed: at least %lu MB of free Fast RAM\n"
+        "(largest block at least %lu MB; with music about %lu MB).\n"
+        "Free now: %lu MB (largest block %lu MB).\n\n"
+        "Close other programs or free the RAM disk and try again.",
+        "Za malo wolnej pamieci, zeby uruchomic gre.\n\n"
+        "Potrzeba: co najmniej %lu MB wolnej pamieci Fast\n"
+        "(najwiekszy blok co najmniej %lu MB; z muzyka ok. %lu MB).\n"
+        "Wolne teraz: %lu MB (najwiekszy blok %lu MB).\n\n"
+        "Zamknij inne programy albo zwolnij RAM: i sprobuj ponownie.",
+        "Nicht genug freier Speicher, um das Spiel zu starten.\n\n"
+        "Benoetigt: mindestens %lu MB freies Fast-RAM\n"
+        "(groesster Block mindestens %lu MB; mit Musik etwa %lu MB).\n"
+        "Jetzt frei: %lu MB (groesster Block %lu MB).\n\n"
+        "Andere Programme schliessen oder RAM: leeren und erneut versuchen." };
+    static const char *const ok[3] = { "OK", "OK", "OK" };
+    char msg[600];
+    snprintf(msg, sizeof msg, fmt[lang], (unsigned long)(MEM_NEED_KB >> 10), (unsigned long)(MEM_BLOCK_KB >> 10),
+             (unsigned long)(MEM_MUSIC_KB >> 10), (unsigned long)(freek >> 10), (unsigned long)(bigk >> 10));
+    nlog("[mem] za mało pamięci – komunikat i wyjście\n");
+    printf("%s\n", msg);
+    struct Library *ib = OpenLibrary("intuition.library", 39);
+    if (ib) {
+        struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)ib;
+        struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)"Streets of Rage 2", (UBYTE *)"%s",
+                                 (UBYTE *)ok[lang] };
+        ULONG args[1] = { (ULONG)msg };
+        EasyRequestArgs(NULL, &es, NULL, args);   /* inline z lokalną IntuitionBase (globalna jeszcze NULL) */
+        CloseLibrary(ib);
+    }
+    return 0;
+}
+
 /* -------------------------------------------- alokacja + kopia ROM */
 
 static int load_rom_fastram(const char *rom_path)
@@ -2667,6 +2732,13 @@ int main(int argc, char **argv)
          g_dev[0], g_jport[0], g_dev[1], g_jport[1], g_kb_player + 1);
 
     int rc = 0;
+    /* Pamięć przed startem gry (3.12.2026): przy ok. 7–8 MB wolnej pamięci Fast gra kończyła się
+       po 1 s („NIEZNANA instrukcja uprzywilejowana”), a raz wywróciła cały system (Amiga 1).
+       Gra zajmuje ok. 8,5 MB bez muzyki; utwory muzyki (3–14 MB, najwyżej 2 naraz) wczytują się
+       tylko, gdy jest miejsce. Próg z zapasem: 16 MB wolnej pamięci Fast, blok co najmniej 4 MB.
+       MEMTEST=<KB> (opcja testowa): sprawdzenie liczy tak, jakby wolnych było tyle KB – okno
+       komunikatu bez zajmowania pamięci systemu. */
+    if (argc >= 3 && 0 == strcmp(argv[2], "bootstart") && !mem_check(argc, argv)) { rc = 13; goto out; }
     /* check_mmu_lib ustala g_pagesize – alokacje muszą być po nim. */
     if (check_mmu_lib())             { rc = 12; goto out; }
     if (load_rom_fastram(argv[1])) { rc = 10; goto out; }
