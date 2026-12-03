@@ -5,6 +5,10 @@ Bledy zglaszaj klawiszem F10 (albo Help) w grze: zapisuje stan gry i obraz
 i otwiera okno zgloszenia. Podaj numer wydania (tytul okna ustawien albo
 "Version SoR2" w Shellu).
 
+0.04 (3.12.2026)
+- Gra startuje na poziomie NORMAL z 3 zyciami, jak konsola po wlaczeniu.
+  Poziom i liczbe zyc zmienia sie w OPTIONS.
+
 0.03 (3.12.2026)
 - Gra potrzebuje co najmniej 16 MB wolnej pamieci Fast (z muzyka ok. 40 MB).
   Gdy jest mniej, przed startem pokazuje okienko: ile pamieci potrzeba i ile

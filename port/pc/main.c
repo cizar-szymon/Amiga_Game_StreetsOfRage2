@@ -1160,6 +1160,22 @@ int main(int argc, char **argv)
                 }
             }
         }
+        /* US_SOR2_DMG=klatka (diagnostyka poziomu trudności, 3.12.2026): od tej klatki liczy trafienia
+           i utracone zdrowie gracza 1 ($FFEF80) i co 600 klatek wypisuje [dmg]; na końcu suma. Poziom
+           z menu: $FFFD04 (słowo 0/2/…/10 = Very Easy…Mania), kopia na etap $FFFC6A. */
+        if (getenv("US_SOR2_DMG")) {
+            static uint64_t d0f = 0; static int init = 0; static uint16_t php; static uint32_t hits, lost, seg_h, seg_l;
+            if (!init) { d0f = strtoull(getenv("US_SOR2_DMG"), NULL, 0); init = 1; }
+            if (f >= d0f) {
+                uint16_t hp = md_read16(0xFFEF80);
+                if (f > d0f && hp < php && php - hp < 0x68) { hits++; lost += php - hp; seg_h++; seg_l += php - hp; }
+                php = getenv("US_SOR2_GOD") ? 0x68 : hp;      /* GOD: zdrowie wraca do pełnego po tym odczycie */
+                if ((f - d0f) % 600 == 599)
+                    { printf("[dmg] f=%llu poziom $FC6A=%u: trafień %u, zdrowia -%u (razem %u / %u)\n", (unsigned long long)f,
+                             md_read16(0xFFFC6A), seg_h, seg_l, hits, lost); seg_h = seg_l = 0; }
+                if (f + 1 == target_frames) printf("[dmg] razem: trafień %u, zdrowia -%u, poziom $FD04=%u $FC6A=%u\n", hits, lost, md_read16(0xFFFD04), md_read16(0xFFFC6A));
+            }
+        }
         /* US_SOR2_GOD=1 (diagnostyka, 2.12.2026): obiekty po $100 od $FFEF00 (gracz 1, gracz 2,
            przeciwnicy od $FFF100), zdrowie słowo +$80 (pełne $68), życia bajt +$83. Gracze
            nieśmiertelni, przeciwnicy padają od jednego ciosu – skrypt dochodzi do bossów. */

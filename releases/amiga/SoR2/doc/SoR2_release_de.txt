@@ -5,6 +5,10 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version SoR2" in der Shell).
 
+0.04 (3.12.2026)
+- Das Spiel startet auf NORMAL mit 3 Leben, wie die Konsole nach dem
+  Einschalten. Schwierigkeit und Leben stellt man in OPTIONS ein.
+
 0.03 (3.12.2026)
 - Das Spiel braucht mindestens 16 MB freies Fast-RAM (mit Musik etwa 40 MB).
   Bei weniger zeigt es vor dem Start ein Fenster: wie viel Speicher noetig

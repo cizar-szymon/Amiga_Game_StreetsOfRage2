@@ -5,6 +5,10 @@ Report bugs with F10 (or Help) in the game: it saves the game state and a
 picture and opens the report window. Give the release number (settings
 window title or "Version SoR2" in the Shell).
 
+0.04 (3.12.2026)
+- The game starts on NORMAL with 3 lives, like the console after power-on.
+  Level and lives are changed in OPTIONS.
+
 0.03 (3.12.2026)
 - The game needs at least 16 MB of free Fast RAM (about 40 MB with music).
   With less, it shows a requester before starting: how much memory is needed

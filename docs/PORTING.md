@@ -407,6 +407,42 @@ Przed wysłaniem (na słowo użytkownika):
   2 029 920 → 2 028 456 → 2 026 992 B (ok. 1,4 KB mniej po każdej grze – do sprawdzenia). Kopia 153 MB nagrań
   na dysk przekracza czas odpowiedzi AmiAgenta (błąd `timed out` w skrypcie), kopia mimo to kończy się.
 
+## Poziom trudności (zgłoszenie gracza, 3.12.2026)
+
+Zgłoszenie: „na najwyższym poziomie przeciwnicy nie atakują albo rzadko”.
+- Zmienna: **`$FFFD04`** (słowo, 0/2/4/6/8/10 = Very Easy / Easy / Normal / Hard / Hardest / Mania; Very Easy
+  i Mania tylko w ukrytym menu OPTIONS z A+B na padzie 2). Na początku etapu kopia do `$FFFC6A` (`$7E78`).
+  Czytają ją: `$DFB6` (lista wrogów etapu – wpisy z wymaganym poziomem > bieżący pomijane: więcej wrogów na
+  wyższych), `$E0B6` (zdrowie wroga: ×0,5 / ×0,75 / ×1 / ×1,25 / ×1,5 / ×2), `$E126` (umiejętność AI wroga
+  `+$DF` = bazowa + poziom/2, Mania +20).
+- **Błąd portu (PC i Amiga): po włączeniu był poziom Very Easy i 1 życie zamiast Normal i 3 życia.** Kod pod
+  `$400`: `btst #6,$A1000D` – przy 0 (zimny start) ustawienia domyślne (`$FD04 = 4`, `$FD06 = 2` …), przy 1 (reset)
+  zostawia RAM. `$A1000D` (rejestr sterowania portu rozszerzeń) był nieobsłużony i zwracał `$FF`, więc gra brała
+  start za reset i zostawiała zera (`[md] nieobsłużone odczyty: $A10008 $A1000A $A1000D` także w dzienniku Amigi
+  0.03). Poprawka w `md/md.c`: `$A1000D` zwraca zapisaną wartość (po włączeniu 0), `$A10008/A/C` zero.
+- Pomiar (gracz 1 stoi w miejscu na etapie 1, nieśmiertelny, 6000 klatek od 2800; trafienia gracza):
+  PC przed poprawką, poziomy z ukrytego menu: Very Easy 19, Easy 50, Normal 106, Hard 145, Hardest 231,
+  Mania 308. **MAME 0.289 (`genesis`, `tools/mame_lua/sor2_level.lua`)**: domyślnie `$FD04 = 4`, Normal 117,
+  Mania (`$FD04 = 10` wpisane w klatce 1800) 331. PC po poprawce: domyślnie 4 / życia 3, Normal 116, Mania 333.
+  Wybrany poziom trafia do gry (`$FC6A` = wybrany) – kod AI to oryginał, port niczego nie nadpisuje
+  (okno startowe i Tool Types nie znają poziomu).
+- Wniosek: przy poziomie wybranym w menu port zachowuje się jak oryginał (Mania ok. 3 razy więcej ataków niż
+  Normal); gracz bez wejścia w OPTIONS grał dotąd na Very Easy (najłatwiejszy, wrogowie rzadko atakują).
+- Narzędzia: PC `US_SOR2_DMG=klatka` (z `US_SOR2_GOD=1`), Amiga `SOR2DMG=tyknięcie` (dziennik `[dmg]`),
+  MAME `sor2_level.lua` (`US_LEVEL`, `US_DMG_FROM`, `US_PEEK`).
+- **Amiga 1** (A1200 + Warp 1260, katalog testowy, `AUTOPAD` ze Startami, `SOR2DMG=2800 AUTOQUIT=8800`):
+  domyślnie `$FD04 = 4`, **119 trafień**; Mania (`AUTOPOKE=1800:FFFD04:A:2`) **338** – jak PC (116 / 333) i MAME
+  (117 / 331). Pamięć Fast przed / po: 210 177 064 / 210 177 064 B.
+
+## Wydanie 0.04 (3.12.2026, „wydaj poprawione wersje”)
+
+- Zmiana: domyślny poziom Normal i 3 życia (`$A1000D`). Historia wydań PL/EN/DE. Publiczny
+  `releases/amiga/SoR2-0.04.zip` 182 KB, 21 plików; pełny `private/SoR2-0.04-full.zip` 121 MB; 0.03 w `private/old/`;
+  `check_release.py`: „21 files, all the same in git”.
+- Test paczki, Amiga 1 (otwarty WARP HUB użytkownika nietknięty): UnZip na dysk 21 plików, `Version` 0.04 obu
+  programów, bity E; gra z Shella (vsync 59,9 Hz, `[mem]` 203 557 KB), Esc Esc, 0 procesów, Fast po sprzątaniu
+  210 177 064 B (jak przed testami).
+
 ## Decyzje
 
 - D1 (2.12.2026, użytkownik): nazwa wydania **`SoR2`** (szuflada, ZIP, programy `SoR2` / `SoR2Native`,

@@ -790,6 +790,10 @@ static ap_evt_t g_ap[AP_MAX];
 static int      g_ap_n = 0, g_ap_i = 0;
 static UBYTE    g_ap_pad[16];
 static ULONG    g_autoquit = 0;
+/* SOR2DMG=tyknięcie (diagnostyka poziomu trudności, 3.12.2026; jak US_SOR2_GOD + US_SOR2_DMG na PC):
+   od tego tyknięcia liczy trafienia gracza 1 (zdrowie $FFEF80) i przywraca pełne zdrowie ($68)
+   i życia (+$83 >= 5); wynik w dzienniku [dmg] (co 600 tyknięć i na końcu). */
+static ULONG    g_dmg_from = 0, g_dmg_hits = 0, g_dmg_lost = 0, g_dmg_seg[64];
 /* AUTOPOKE=tyknięcie:adres:wartość:rozmiar[,...] (hex adres/wartość) – zapis do
    RAM gry, np. numer kampanii $FF10C0 (long, 0 = Hawaii ... 8 = Casino). */
 typedef struct { ULONG f, a, v; int sz; } poke_t;
@@ -1660,6 +1664,15 @@ static void tick_frame(struct Window *w, uint8_t *pad)
     }
     if (g_autoquit && g_tick_count >= g_autoquit) g_user_quit = 1;
     if (g_poke_n) autopoke_apply();
+    if (g_dmg_from && g_tick_count >= g_dmg_from && md.ram) {
+        UWORD hp = (UWORD)((md.ram[0xEF80] << 8) | md.ram[0xEF81]);
+        if (g_tick_count > g_dmg_from && hp < 0x68) {
+            g_dmg_hits++; g_dmg_lost += 0x68 - hp;
+            ULONG k = (g_tick_count - g_dmg_from) / 600; if (k < 64) g_dmg_seg[k]++;
+        }
+        md.ram[0xEF80] = 0; md.ram[0xEF81] = 0x68;
+        if (md.ram[0xEF83] < 5) md.ram[0xEF83] = 5;
+    }
     /* RoboCop: komendy dźwięku GEMS z bufora w RAM-ie Z80 → mikser Pauli */
     /* Bronie portu (użytkownik 30.11.2026): A = GUN, B = HYDRA, C = HELLFIRE.
        Gra ma A = Hellfire, C = działko (a jej ustawienie BUTTONS zna tylko
@@ -2622,6 +2635,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "NOYIELD") == 0) g_yield_n = 0;
         if (strncmp(argv[i], "AUTOPAD=", 8) == 0) autopad_load(argv[i] + 8);
         if (strncmp(argv[i], "AUTOQUIT=", 9) == 0) g_autoquit = (ULONG)atol(argv[i] + 9);
+        if (strncmp(argv[i], "SOR2DMG=", 8) == 0) g_dmg_from = (ULONG)atol(argv[i] + 8);
         if (strncmp(argv[i], "AUTOPOKE=", 9) == 0) autopoke_parse(argv[i] + 9);
         /* sterowanie (okno startowe, docs/LAUNCHER.md) */
         if (strcmp(argv[i], "CONTROL=KEYBOARD") == 0) g_control = CTL_KEYBOARD;
@@ -3499,6 +3513,13 @@ int main(int argc, char **argv)
             { extern uint32_t md_dma_words, md_dma_fast_words;
               nlog("[md] DMA 68k -> VDP: slow %lu (szybka droga %lu), na klatke %lu\n", (unsigned long)md_dma_words,
                    (unsigned long)md_dma_fast_words, (unsigned long)(g_tick_count ? md_dma_words / g_tick_count : 0)); }
+            if (g_dmg_from) {
+                nlog("[dmg] od tyknięcia %lu: trafień %lu, zdrowia -%lu, poziom $FD04=%u $FC6A=%u; co 600 tyknięć:",
+                     (unsigned long)g_dmg_from, (unsigned long)g_dmg_hits, (unsigned long)g_dmg_lost,
+                     (unsigned)((md.ram[0xFD04] << 8) | md.ram[0xFD05]), (unsigned)((md.ram[0xFC6A] << 8) | md.ram[0xFC6B]));
+                for (int i = 0; i < 64 && g_dmg_from + 600UL * i < g_tick_count; i++) nlog(" %lu", (unsigned long)g_dmg_seg[i]);
+                nlog("\n");
+            }
             for (int i = 0; i < 32 && g_sor2_wret_n[i]; i++)
                 nlog("[sor2] czekanie na klatkę z $%06lX: %lu razy\n", (unsigned long)g_sor2_wret[i], (unsigned long)g_sor2_wret_n[i]);
             {   extern uint32_t md_stat_pk_direct, md_stat_pk_fill, md_stat_pk_copy, md_stat_pk_rest, md_stat_pk_chunks;
