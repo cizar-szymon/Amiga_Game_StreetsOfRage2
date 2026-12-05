@@ -5,6 +5,13 @@ Report bugs with F10 (or Help) in the game: it saves the game state and a
 picture and opens the report window. Give the release number (settings
 window title or "Version SoR2" in the Shell).
 
+0.06 (5.12.2026)
+- New recordings of the game sounds: music and effects at the console's
+  tempo and pitch, every tune looped (full package).
+- One pause: P, the CD32 pad pause button and Start in a fight pause the game
+  (PAUSE on screen), outside a fight the game stops; press again to resume.
+- Start and pause from a CD32 pad only after a reliable read of the button.
+
 0.05 (3.12.2026)
 - The picture is centred with black bars above and below when the graphics
   card gives a 320x240 screen.

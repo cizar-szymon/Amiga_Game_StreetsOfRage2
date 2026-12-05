@@ -60,7 +60,8 @@ KLAWIATURA (domyslnie)
   A         cios specjalny
   Return    Start (w walce: pauza gry)
   Spacja    poza walka jak Start
-  P         pauza
+  P         pauza: w walce pauza gry (napis PAUSE, jak Start), poza walka gra
+            stoi; drugie P wznawia. Tak samo przycisk pauzy pada CD32.
   Esc       w walce: pytanie, drugie Esc wraca do poczatku (logo)
             poza walka: pytanie, drugie Esc konczy gre
   F10, Help zgloszenie bledu (nizej)

@@ -60,7 +60,8 @@ KEYBOARD (default)
   A         special attack
   Return    Start (in a fight: game pause)
   Space     outside a fight like Start
-  P         pause
+  P         pause: in a fight the game's pause (PAUSE, like Start), outside a
+            fight the game stops; P again resumes. Same for the CD32 pause button.
   Esc       in a fight: question, a second Esc goes back to the start (logo)
             outside a fight: question, a second Esc quits the game
   F10, Help bug report (below)

@@ -474,18 +474,43 @@ pamięć Fast / Chip przed i po: 210 177 064 / 2 013 240 B – bez zmian. Uwaga:
   gra z Shella z `AUTOQUIT=1500` (bez klawiszy): tryb „csgfx:320x240 8bit”, vsync 59,9 Hz, 0 nieobsłużonych odczytów,
   wyjście czyste, 0 procesów; Avail FLUSH przed / po: Chip 2 017 112 / 2 017 112, Fast 217 234 440 / 217 234 440 B.
 
+## Wydanie 0.06 (5.12.2026, „pełne wydanie nowa wersja z nowymi dźwiękami i poprawką pause”)
+
+- Zmiany: nowe nagrania (sekcja „Nagrania dźwięku przegrane”), jedna pauza (P / przycisk pauzy pada / Start:
+  w walce pauza gry z PAUSE, poza walką pauza portu – wariant A zatwierdzony przez użytkownika), filtr błędnych
+  odczytów pada CD32 (wszystkie przyciski naraz, przyciski CD32 przy innym typie; Start i pauza z dwóch odczytów).
+  Przyczyna zgłoszenia „pauza sama się włączyła” (dwa pady CD32) nie potwierdzona na sprzęcie – licznik `[joy] pad
+  CD32: odrzucone odczyty` w dzienniku.
+- Historia wydań PL/EN/DE. Publiczny `releases/amiga/SoR2-0.06.zip` 184 KB, 21 plików (bez ROM-u i nagrań);
+  pełny `private/SoR2-0.06-full.zip` 91,5 MB (134 nowe nagrania); 0.05 w `private/old/`. `check_release.py`:
+  „21 files, all the same in git”.
+- Test (Amiga 1): UnZip w `RAM:rel` 21 plików, `Version` 0.06 obu programów, bity E; gra z `AUTOQUIT=1500` i nowymi
+  nagraniami z `Work:Games/SoR2-test/sounds`: vsync 59,9 Hz, 0 nieobsłużonych odczytów, wyjście czyste, 0 procesów;
+  Avail FLUSH przed / po: Chip 2 023 848 / 2 023 848, Fast 173 273 768 / 173 273 768 B.
+
 ## Otwarte sprawy
 
-- **Przegranie nagrań dźwięku (decyzja użytkownika 3.12.2026: trzeba, ale nie teraz).**
-  - Przyczyna: nagrywarka PC (`sor2_record`, `US_MREC`) przy wywołaniach sterownika (`sor2_call`) przesuwała
-    Z80 / YM o cykle 68k sterownika ponad pełną klatkę (971 zamiast 888 próbek NTSC na klatkę); nagłówek WAV
-    52 781 Hz zamiast 53 267 Hz.
-  - Skutek w obecnych nagraniach: muzyka i efekty FM ok. **9 % za wolne**, wysokość ok. **0,9 % za nisko**; głosy
-    (PCM z Z80) tylko 0,9 %.
-  - Nagrywarka poprawiona w commicie `2787595` (`g_call_cyc_debt`, `WAV_RATE` według `md.ntsc`).
-  - Koszt: ok. **1,5–2 h** na PC (`tools/sor2_rec_all.sh`, 8 procesów), surowe nagrania ok. **1,7 GB**
-    (`private/sounds/raw`, stare obok), po `snd_convert_sor2.py` ok. **154 MB** (`private/sounds/amiga`), nowa pełna
-    paczka przy następnym wydaniu.
+- (zamknięte 4.12.2026) Przegranie nagrań dźwięku – niżej, „Nagrania dźwięku przegrane”.
+
+## Nagrania dźwięku przegrane (4.12.2026, decyzja użytkownika)
+
+- Przyczyna (3.12.2026): nagrywarka PC przy wywołaniach sterownika (`sor2_call`) przesuwała Z80 / YM o cykle 68k
+  ponad pełną klatkę (961–971 zamiast 888 próbek NTSC na klatkę), nagłówek WAV 52 781 Hz zamiast 53 267 Hz – muzyka
+  i efekty FM ok. 9 % za wolne, wysokość ok. 0,9 % za nisko. Nagrywarka poprawiona w commicie `2787595`.
+- Przegranie: `tools/sor2_rec_all2.sh` (jak `sor2_rec_all.sh`, muzyka po 12 procesów), 18:17–19:00 (42 min: muzyka
+  37 min, efekty i głosy 2,5 min, wybór efektów i konwersja 2,5 min). 134 nagrania (26 utworów, 010C / 0110 cisza).
+- Sprawdzenie: 010A – 888,4 próbki na klatkę (stare 961,7), nagłówek 53 267 Hz. Tempo względem MAME 0.289 (intro,
+  `tools/sor2_tempo_cmp.py`: obwiednie RMS, skala czasu i przesunięcie): nowe **1,000** (korelacja 0,85, początek
+  muzyki we wzorcu 8,0 s), stare 0,974 (korelacja 0,51). Okresy pętli ok. 0,91 starych (0100: 98,5 → 89,7 s,
+  0103: 39,5 → 36,0 s, 0109: 94,0 → 85,4 s).
+- Pętle: 0108 i 010E bez pętli przy zwykłym szukaniu (także przy progu 0,4) – zapas `find_loop_env` w
+  `snd_convert_sor2.py`: okres z obwiedni RMS, doprecyzowany co do próbki, wybór po średniej korelacji okien
+  przez cały okres. 0108: 176,9–270,6 s (okres 93,7 s, korelacja 0,934); 010E: 119,6–292,6 s (173,0 s, 0,828).
+  Wszystkie 24 utwory z pętlą (pozostałe bez zmian, 0,80–1,00).
+- Rozmiary: surowe `private/sounds/raw` 1,5 GB, Amiga `private/sounds/amiga` 117 MB (było 154 MB – utwory krótsze).
+  Stare: `private/sounds/old/20261203/` (raw 1,7 GB, raw100, cls100, cls160, sel, amiga 154 MB) i pośrednia konwersja
+  bez dwóch pętli `old/20261203/amiga_new_noloop`. Nowa pełna paczka – przy następnym wydaniu.
+- Na Amidze odtwarzania nowych nagrań nie sprawdzano.
 
 ## Decyzje
 

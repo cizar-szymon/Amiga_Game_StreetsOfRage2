@@ -5,6 +5,14 @@ Fehler mit F10 (oder Help) im Spiel melden: speichert Spielstand und Bild und
 oeffnet das Berichtsfenster. Die Versionsnummer angeben (Titel des
 Einstellungsfensters oder "Version SoR2" in der Shell).
 
+0.06 (5.12.2026)
+- Neue Aufnahmen der Spielgeraeusche: Musik und Effekte in Tempo und Tonhoehe
+  der Konsole, jedes Stueck in Schleife (volles Paket).
+- Eine Pause: P, die Pausetaste des CD32-Pads und Start im Kampf pausieren das
+  Spiel (PAUSE), ausserhalb eines Kampfes steht das Spiel; erneut druecken
+  setzt fort.
+- Start und Pause vom CD32-Pad erst nach sicherem Lesen der Taste.
+
 0.05 (3.12.2026)
 - Das Bild steht in der Mitte mit schwarzen Balken oben und unten, wenn die
   Grafikkarte einen 320x240-Bildschirm liefert.

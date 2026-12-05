@@ -932,7 +932,18 @@ static UBYTE g_padbtn2[5] = { 0, 1, 2, 4, 3 };
 static UBYTE g_startkey[2] = { 0x01, 0x02 };
 static UBYTE g_kstart[2];
 static int   g_kb_player = 0;
-static ULONG g_jprev[2], g_jt_red[2], g_jt_blue[2];
+static ULONG g_jprev[2], g_jprev2[2], g_jt_red[2], g_jt_blue[2];
+static ULONG g_dbg_cd32_glitch = 0, g_dbg_cd32_type = 0;   /* odrzucone odczyty pada CD32 (dziennik) */
+/* Pauza – jedno zachowanie dla P, przycisku pauzy pada i Startu (użytkownik 5.12.2026): w walce pauza
+   gry (Start oryginału, napis PAUSE, drugie naciśnięcie wznawia), poza walką (menu, ekrany między
+   etapami – tam Start nie pauzuje) pauza portu (gra stoi, dźwięk cichnie). */
+static int g_esc_start_pulse;
+static void pause_request(void)
+{
+    if (g_paused) { g_paused = 0; snd_paused = 0; return; }        /* pauza portu: wznowienie */
+    if (rc_in_game()) g_esc_start_pulse = 6;                       /* walka (i pauza gry): Start */
+    else { g_paused = 1; snd_paused = 1; }
+}
 static int   g_jspec[2];
 static int dev_parse(const char *v)
 {
@@ -976,7 +987,7 @@ static volatile int g_esc_ask = 0;
 static int g_esc_mode = 1;
 static int g_autostart = 0;                  /* opcja AUTOSTART (testy): Start poza rozgrywką */
 static const char *g_vdpdump = NULL;         /* opcja VDPDUMP=plik: stan VDP przy wyjściu (porównanie z PC) */
-static int g_esc_start_pulse = 0;            /* tyknięcia trzymania Startu z Esc */
+static int g_esc_start_pulse = 0;            /* tyknięcia trzymania Startu (Esc w podmenu, pauza w walce) */
 /* g_restart_req, g_restart_count, g_restart_skip: przy game_reset() wyżej */
 static ULONG g_keep_camp = 0; static UBYTE g_keep_pilot = 0;
 static int g_in_mission_sticky = 0;          /* misja (zamrożona w pauzie P) */
@@ -1069,7 +1080,7 @@ static void input_key(UWORD code, uint8_t *kb)
         return;
     }
     if (a <= 7) kb[a] = (uint8_t)down;
-    else if (a == 8) { if (down) { g_paused ^= 1; snd_paused = g_paused; } }
+    else if (a == 8) { if (down) pause_request(); }
     else if (a == 9) { if (down) weapon_next(); }
 }
 
@@ -1081,7 +1092,19 @@ static void joy_player(int p, uint8_t *jp)
     int dev = g_dev[p];
     if ((dev != DEV_JOY && dev != DEV_CD32) || !LowLevelBase) return;
     ULONG st = ReadJoyPort(g_jport[p]);
+    /* Pad CD32 (5.12.2026, zgłoszenie: pauza sama się włączyła przy dwóch padach): pojedynczy błędny
+       odczyt (wszystkie 7 przycisków naraz albo przyciski CD32 przy typie innym niż pad) odrzucony –
+       zostaje poprzedni stan; Start i pauza dopiero, gdy przycisk jest w dwóch kolejnych odczytach. */
+    const ULONG cd32btn = JPF_BUTTON_GREEN | JPF_BUTTON_YELLOW | JPF_BUTTON_PLAY | JPF_BUTTON_REVERSE | JPF_BUTTON_FORWARD;
+    if (dev == DEV_CD32) {
+        const ULONG all = JPF_BUTTON_RED | JPF_BUTTON_BLUE | cd32btn;
+        if ((st & all) == all) { g_dbg_cd32_glitch++; st = g_jprev[p]; }
+        else if ((st & JP_TYPE_MASK) != JP_TYPE_GAMECTLR && (st & cd32btn)) { g_dbg_cd32_type++; st &= ~cd32btn; }
+    }
+    ULONG stable = st & g_jprev[p];                   /* przycisk w dwóch kolejnych odczytach */
     ULONG rise = st & ~g_jprev[p];
+    ULONG rise2 = stable & ~g_jprev2[p];              /* narastanie stanu stabilnego */
+    g_jprev2[p] = stable;
     g_jprev[p] = st;
     if ((st & JP_TYPE_MASK) == JP_TYPE_NOTAVAIL) return;
     jp[0] = (st & JPF_JOY_UP) != 0;   jp[1] = (st & JPF_JOY_DOWN) != 0;
@@ -1100,8 +1123,9 @@ static void joy_player(int p, uint8_t *jp)
     }
     if (dev == DEV_CD32) {
         const UBYTE *pb = p ? g_padbtn2 : g_padbtn;
-        for (int k = 0; k < 4; k++) jp[4 + k] = (st & g_padbit[pb[k]]) != 0;   /* cios, skok, specjalny, Start */
-        if (rise & g_padbit[pb[4]]) { g_paused ^= 1; snd_paused = g_paused; }  /* pauza */
+        for (int k = 0; k < 3; k++) jp[4 + k] = (st & g_padbit[pb[k]]) != 0;   /* cios, skok, specjalny */
+        jp[7] = (stable & g_padbit[pb[3]]) != 0;                                /* Start: dwa odczyty */
+        if (rise2 & g_padbit[pb[4]]) pause_request();                           /* pauza: dwa odczyty */
         return;
     }
     /* poza walką (menu, wybór postaci, ekrany między etapami) przycisk 1 = Start */
@@ -3539,6 +3563,8 @@ int main(int argc, char **argv)
             { extern uint32_t md_dma_words, md_dma_fast_words;
               nlog("[md] DMA 68k -> VDP: slow %lu (szybka droga %lu), na klatke %lu\n", (unsigned long)md_dma_words,
                    (unsigned long)md_dma_fast_words, (unsigned long)(g_tick_count ? md_dma_words / g_tick_count : 0)); }
+            nlog("[joy] pad CD32: odrzucone odczyty – wszystkie przyciski %lu, przyciski CD32 przy innym typie %lu\n",
+                 (unsigned long)g_dbg_cd32_glitch, (unsigned long)g_dbg_cd32_type);
             if (g_dmg_from) {
                 nlog("[dmg] od tyknięcia %lu: trafień %lu, zdrowia -%lu, poziom $FD04=%u $FC6A=%u; co 600 tyknięć:",
                      (unsigned long)g_dmg_from, (unsigned long)g_dmg_hits, (unsigned long)g_dmg_lost,

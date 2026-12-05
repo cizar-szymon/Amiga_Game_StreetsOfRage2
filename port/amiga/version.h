@@ -2,6 +2,6 @@
    i okna startowego. Kazda kompilacja dla graczy podnosi numer
    (PORTING_PLAN faza 5: 0.xx beta, 1.xx wydania). */
 #ifndef US_VERSION
-#define US_VERSION "0.05"
-#define US_DATE    "3.12.2026"
+#define US_VERSION "0.06"
+#define US_DATE    "5.12.2026"
 #endif
